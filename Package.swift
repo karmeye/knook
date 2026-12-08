@@ -30,7 +30,8 @@ let package = Package(
                 "Core",
                 "ConfettiSwiftUI",
             ],
-            resources: [.process("Resources")]
+            exclude: ["Resources/Assets.xcassets"],
+            resources: [.process("Resources/AppIcon.png")]
         ),
         .testTarget(
             name: "CoreTests",
