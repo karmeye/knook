@@ -9,8 +9,10 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var popover: NSPopover?
     private var cancellables = Set<AnyCancellable>()
+    private var statusItemOcclusionObserver: NSObjectProtocol?
     private var eventMonitor: Any?
     private var lastCloseDate: Date = .distantPast
+    private var latestMenuBarContent: MenuBarLabelContent?
     private var lastMenuBarContent: MenuBarLabelContent?
 
     override init() {
@@ -31,6 +33,18 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
             button.target = self
             button.action = #selector(togglePopover(_:))
             button.sendAction(on: [.leftMouseUp])
+        }
+
+        if let statusItemWindow = statusItem.button?.window {
+            statusItemOcclusionObserver = NotificationCenter.default.addObserver(
+                forName: NSWindow.didChangeOcclusionStateNotification,
+                object: statusItemWindow,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.renderLatestMenuBarContent()
+                }
+            }
         }
 
         model.$appState
@@ -126,7 +140,17 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func updateStatusBarButton(content: MenuBarLabelContent) {
-        guard let button = statusItem.button else { return }
+        latestMenuBarContent = content
+        renderLatestMenuBarContent()
+    }
+
+    private func renderLatestMenuBarContent() {
+        guard isStatusItemVisible,
+              let button = statusItem.button,
+              let content = latestMenuBarContent
+        else {
+            return
+        }
         guard content != lastMenuBarContent else { return }
         defer { lastMenuBarContent = content }
 
@@ -144,6 +168,16 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
             button.title = ""
             button.imagePosition = .imageOnly
         }
+    }
+
+    private var isStatusItemVisible: Bool {
+        guard statusItem.isVisible,
+              let window = statusItem.button?.window
+        else {
+            return false
+        }
+
+        return window.isVisible && window.occlusionState.contains(.visible)
     }
 
     static func configureAppIcon(bundleURL: URL = Bundle.main.bundleURL) {
