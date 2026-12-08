@@ -5,21 +5,18 @@ struct MenuBarLabelContent: Equatable {
     var symbolName: String
     var countdownText: String?
     var accessibilityLabel: String
-    var showsUpdateBadge: Bool
 }
 
 enum MenuBarLabelFormatter {
     static func content(
         launchPhase: AppLaunchPhase,
-        state: AppState,
-        showsUpdateBadge: Bool = false
+        state: AppState
     ) -> MenuBarLabelContent {
         guard launchPhase == .ready else {
             return MenuBarLabelContent(
                 symbolName: "pause.fill",
                 countdownText: nil,
-                accessibilityLabel: "knook",
-                showsUpdateBadge: showsUpdateBadge
+                accessibilityLabel: "knook"
             )
         }
 
@@ -27,8 +24,7 @@ enum MenuBarLabelFormatter {
             return MenuBarLabelContent(
                 symbolName: "pause.circle.fill",
                 countdownText: state.countdownText,
-                accessibilityLabel: "\(activeBreak.kind.title) in progress",
-                showsUpdateBadge: showsUpdateBadge
+                accessibilityLabel: "\(activeBreak.kind.title) in progress"
             )
         }
 
@@ -36,8 +32,7 @@ enum MenuBarLabelFormatter {
             return MenuBarLabelContent(
                 symbolName: "pause.fill",
                 countdownText: state.pauseReason,
-                accessibilityLabel: state.pauseReason ?? "Paused",
-                showsUpdateBadge: showsUpdateBadge
+                accessibilityLabel: state.pauseReason ?? "Paused"
             )
         }
 
@@ -45,16 +40,14 @@ enum MenuBarLabelFormatter {
             return MenuBarLabelContent(
                 symbolName: "hourglass",
                 countdownText: state.countdownText,
-                accessibilityLabel: "Next break countdown",
-                showsUpdateBadge: showsUpdateBadge
+                accessibilityLabel: "Next break countdown"
             )
         }
 
         return MenuBarLabelContent(
             symbolName: "pause.fill",
             countdownText: nil,
-            accessibilityLabel: state.statusText,
-            showsUpdateBadge: showsUpdateBadge
+            accessibilityLabel: state.statusText
         )
     }
 }
@@ -65,8 +58,7 @@ struct MenuBarLabelView: View {
     var body: some View {
         let content = MenuBarLabelFormatter.content(
             launchPhase: model.launchPhase,
-            state: model.appState,
-            showsUpdateBadge: model.updateState.isAvailable
+            state: model.appState
         )
 
         HStack(spacing: 12) {

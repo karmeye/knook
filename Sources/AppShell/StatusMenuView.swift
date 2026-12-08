@@ -8,121 +8,11 @@ struct StatusMenuView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if shouldShowUpdateBanner {
-                updateBanner
-                Divider().padding(.vertical, 4)
-            }
-
             if model.menuBarMode == .setup {
                 setupMenu
             } else {
                 activeMenu
             }
-        }
-    }
-
-    @ViewBuilder
-    private var updateBanner: some View {
-        switch model.updateState {
-        case let .available(version, releaseURL):
-            VStack(alignment: .leading, spacing: 10) {
-                Text("knook \(version) is available")
-                    .font(.headline)
-
-                Text("Update with Homebrew or open the latest GitHub release if Homebrew is unavailable.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-
-                HStack(spacing: 8) {
-                    Button("Update") {
-                        model.installAvailableUpdate()
-                    }
-                    .buttonStyle(.borderedProminent)
-
-                    Button("Later") {
-                        model.dismissUpdateNotice()
-                    }
-                    .buttonStyle(.bordered)
-
-                    if let releaseURL {
-                        Link("View Release", destination: releaseURL)
-                            .font(.footnote)
-                    }
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.top, 8)
-            .padding(.bottom, 4)
-        case .installing:
-            HStack(spacing: 10) {
-                ProgressView()
-                    .controlSize(.small)
-                Text("Preparing update…")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-        case let .installingProgress(step):
-            HStack(spacing: 10) {
-                ProgressView()
-                    .controlSize(.small)
-                Text(step)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-        case .installed:
-            HStack(spacing: 10) {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-                Text("Update installed! Relaunching…")
-                    .font(.subheadline)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-        case let .error(message):
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Update failed")
-                    .font(.headline)
-                Text(message)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(4)
-
-                HStack(spacing: 8) {
-                    Button("Try Again") {
-                        model.checkForUpdates()
-                    }
-                    .buttonStyle(.borderedProminent)
-
-                    Button("Show in Terminal") {
-                        model.retryUpdateInTerminal()
-                        dismiss()
-                    }
-                    .buttonStyle(.bordered)
-
-                    Button("Dismiss") {
-                        model.dismissUpdateNotice()
-                    }
-                    .buttonStyle(.bordered)
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.top, 8)
-            .padding(.bottom, 4)
-        default:
-            EmptyView()
-        }
-    }
-
-    private var shouldShowUpdateBanner: Bool {
-        switch model.updateState {
-        case .available, .error, .installing, .installingProgress, .installed:
-            true
-        default:
-            false
         }
     }
 
@@ -138,11 +28,6 @@ struct StatusMenuView: View {
 
             PopoverMenuRow(title: "Start Using knook", systemImage: "play.fill") {
                 model.dismissStarterSetupWithDefaults()
-                dismiss()
-            }
-
-            PopoverMenuRow(title: "Check for Updates", systemImage: "arrow.down.circle") {
-                model.checkForUpdates()
                 dismiss()
             }
 
@@ -214,11 +99,6 @@ struct StatusMenuView: View {
 
             PopoverMenuRow(title: "Open Settings", systemImage: "gearshape") {
                 model.openSettings()
-                dismiss()
-            }
-
-            PopoverMenuRow(title: "Check for Updates", systemImage: "arrow.down.circle") {
-                model.checkForUpdates()
                 dismiss()
             }
 

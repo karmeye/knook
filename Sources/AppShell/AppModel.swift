@@ -13,7 +13,6 @@ final class AppModel: ObservableObject {
     @Published var launchPhase: AppLaunchPhase
     @Published var menuBarMode: MenuBarMode
     @Published var onboardingState: OnboardingState
-    @Published var updateState: UpdateState
     @Published var settingsError: String?
     @Published var pendingWellnessEvent: WellnessReminderEvent?
     @Published var breakStats: BreakStatsData = .empty
@@ -27,7 +26,6 @@ final class AppModel: ObservableObject {
     private let workspaceContextProvider: any WorkspaceContextProviding
     private let fullscreenPauseProvider: FullscreenPauseConditionProvider
     private let microphonePauseProvider: MicrophoneActivePauseConditionProvider
-    private let updateManager: any UpdateManaging
     private let injectedWindowCoordinator: (any WindowCoordinator)?
     private let breakStatsStore: BreakStatsStore
     let activityLogStore: ActivityLogStore
@@ -35,7 +33,6 @@ final class AppModel: ObservableObject {
 
     private var timerCancellable: AnyCancellable?
     private var wakeObserver: NSObjectProtocol?
-    private var updateStateCancellable: AnyCancellable?
     private var hasHandledInitialAppLaunch = false
     private var lastTickDate: Date?
 
@@ -59,7 +56,6 @@ final class AppModel: ObservableObject {
         scheduler: BreakScheduler? = nil,
         launchAtLoginController: LaunchAtLoginController = LaunchAtLoginController(),
         workspaceContextProvider: any WorkspaceContextProviding = WorkspaceContextProvider(),
-        updateManager: (any UpdateManaging)? = nil,
         windowCoordinator: (any WindowCoordinator)? = nil,
         launchConfiguration: AppLaunchConfiguration = .current,
         startsTimer: Bool = true,
@@ -96,12 +92,10 @@ final class AppModel: ObservableObject {
         self.workspaceContextProvider = workspaceContextProvider
         self.fullscreenPauseProvider = fullscreenPauseProvider
         self.microphonePauseProvider = MicrophoneActivePauseConditionProvider()
-        self.updateManager = updateManager ?? NullUpdateManager()
         self.injectedWindowCoordinator = windowCoordinator
         self.breakStatsStore = BreakStatsStore()
         self.breakStats = BreakStatsStore().load()
         self.activityLogStore = ActivityLogStore()
-        self.updateState = .idle
 
         scheduler.setPauseProviders(Self.makePauseProviders(
             settings: loadedSettings,
@@ -117,7 +111,6 @@ final class AppModel: ObservableObject {
         if observesSystemEvents {
             self.bindSystemEvents()
         }
-        self.bindUpdateManager()
         if startsTimer {
             self.startTimer()
         }
@@ -294,23 +287,6 @@ final class AppModel: ObservableObject {
         settingsWindowController.show(model: self)
     }
 
-    func checkForUpdates() {
-        updateManager.checkForUpdates()
-    }
-
-    func installAvailableUpdate() {
-        guard updateState.isAvailable else { return }
-        updateManager.installAvailableUpdate()
-    }
-
-    func retryUpdateInTerminal() {
-        updateManager.installViaTerminalFallback()
-    }
-
-    func dismissUpdateNotice() {
-        updateState = .idle
-    }
-
     func dismissBreakWindow() {
         windowCoordinator.hideBreakOverlay()
     }
@@ -357,13 +333,6 @@ final class AppModel: ObservableObject {
                 self?.tick(now: Date())
             }
         }
-    }
-
-    private func bindUpdateManager() {
-        updateStateCancellable = updateManager.statePublisher
-            .sink { [weak self] state in
-                self?.updateState = state
-            }
     }
 
     private func applySettingsSideEffects() {

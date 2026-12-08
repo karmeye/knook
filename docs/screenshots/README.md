@@ -1,3 +1,3 @@
 # Screenshots
 
-Add release screenshots and short demo GIFs here for the README and Homebrew cask metadata later.
+Add release screenshots and short demo GIFs here for the README.

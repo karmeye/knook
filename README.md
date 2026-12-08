@@ -54,29 +54,11 @@ knook currently provides:
 
 ## Quick Start
 
-The fastest install path is the latest GitHub release or the Homebrew cask.
+The fastest install path is the latest GitHub release.
 
 ### Direct install
 
 Download the latest release from GitHub, move `knook.app` into `/Applications`, and launch it from there.
-
-### Optional Homebrew install
-
-Install with:
-
-```bash
-brew tap preetsuthar17/tap
-brew install --cask knook
-```
-
-Upgrade later with:
-
-```bash
-brew update
-brew upgrade --cask knook
-```
-
-When a newer GitHub release is published, knook shows an update banner in the menu bar popover. The `Update` button opens a Homebrew upgrade command in Terminal when Homebrew is available and falls back to the GitHub release page otherwise.
 
 ### Source build
 
@@ -127,7 +109,7 @@ KNOOK_FORCE_ONBOARDING=1 swift run
 - `Sources/Core/`: scheduler, models, persistence, and platform integration
 - `Tests/`: scheduler, persistence, and app test coverage
 - `docs/`: release and supporting project docs, including the local development guide
-- `packaging/`: macOS packaging assets, Xcode project generator, release scripts, and Homebrew cask template
+- `packaging/`: macOS packaging assets, Xcode project generator, and release scripts
 
 ## Contributing
 

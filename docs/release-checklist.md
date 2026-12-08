@@ -15,7 +15,6 @@
 
 ## Build and signing
 
-- For testing update prompts across versions, keep the repo default on the newer release version and build the older local app with `KNOOK_MARKETING_VERSION=<older-version> packaging/macos/release.sh <older-version>`
 - Signed + notarized release (default):
   - Run `packaging/macos/release.sh <version>`
   - The script archives, exports, signs the DMG, submits for notarization, and staples the ticket automatically
@@ -37,5 +36,3 @@
 
 - Attach screenshots to the GitHub release notes
 - Publish the `knook-<version>.dmg`
-- Update `packaging/homebrew/Casks/knook.rb` with the new version and SHA
-- Copy the cask into `preetsuthar17/homebrew-tap`

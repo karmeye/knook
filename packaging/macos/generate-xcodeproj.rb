@@ -29,8 +29,6 @@ core_group = sources_group.new_group("Core", "Core")
 
 packaging_group = main_group.new_group("packaging", "packaging", :project)
 macos_group = packaging_group.new_group("macos", "macos")
-homebrew_group = packaging_group.new_group("homebrew", "homebrew")
-homebrew_casks_group = homebrew_group.new_group("Casks", "Casks")
 
 app_target = project.new_target(:application, "knook", :osx, "13.0")
 core_target = project.new_target(:static_library, "Core", :osx, "13.0")
@@ -102,9 +100,6 @@ app_target.add_resources(resource_refs)
 ].each do |name|
   macos_group.new_file(name)
 end
-
-homebrew_group.new_file("README.md")
-homebrew_casks_group.new_file("knook.rb")
 
 package_ref = project.new(Xcodeproj::Project::Object::XCRemoteSwiftPackageReference)
 package_ref.repositoryURL = "https://github.com/simibac/ConfettiSwiftUI.git"

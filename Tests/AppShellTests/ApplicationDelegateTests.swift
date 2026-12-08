@@ -17,7 +17,6 @@ final class ApplicationDelegateTests: XCTestCase {
     }
 
     func testUsesInjectedModelInstance() {
-        let updateManager = NullUpdateManager()
         let directory = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         addTeardownBlock {
@@ -27,12 +26,11 @@ final class ApplicationDelegateTests: XCTestCase {
         try? store.save(.default)
         let model = AppModel(
             settingsStore: store,
-            updateManager: updateManager,
             startsTimer: false,
             observesSystemEvents: false
         )
 
-        let delegate = ApplicationDelegate(model: model, updateManager: updateManager)
+        let delegate = ApplicationDelegate(model: model)
 
         XCTAssertTrue(delegate.model === model)
     }

@@ -12,7 +12,6 @@
 		1598D652EE45B25FFEEBEFB8 /* TimerPhaseDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68572850C70E168F7F491BF9 /* TimerPhaseDisplay.swift */; };
 		19028CDB71ED90355C6EE7FD /* SharedStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98406286AA6DA6EE87B9AD8B /* SharedStyles.swift */; };
 		1966D058BC7EBEE156BFF0C7 /* WellnessReminderEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FBE202C8CE7480D8E0B1377 /* WellnessReminderEngine.swift */; };
-		1F66B4F6A3C35B16265E2B1D /* BrewUpdateRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F6725393E7C53B8CCE3B00C /* BrewUpdateRunner.swift */; };
 		21D90D4E7EB083D328FAA658 /* PopoverContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 899B661B2BABF6937171EE76 /* PopoverContentView.swift */; };
 		2BEB4081CBB0A69519C34BB6 /* ConfettiSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = C17C0544A13CA3E54A507F90 /* ConfettiSwiftUI */; };
 		375D1CDD1212B0CD6BE08B97 /* OverlayWindowHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC643B172207AB06124E011E /* OverlayWindowHelper.swift */; };
@@ -26,7 +25,6 @@
 		64A97A3796FDF4E8826D10DF /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9236737C1548B1C7E20AAE90 /* AppModel.swift */; };
 		889292CDB9BBE6F8C5BD15D8 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6671C63EE05FF88DE0AFB1A9 /* SettingsView.swift */; };
 		90C3BDD36EA5F1CCF904CDDA /* AppEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = E64D907D0F617EC616CCE96F /* AppEntry.swift */; };
-		A71465282AE33B98C4D94045 /* UpdateManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AE00D64881DF0E9FC784472 /* UpdateManager.swift */; };
 		AFBACD90F2A871298908FFD0 /* WellnessPanelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8E4AD0B09DBB3C7BA44CC1D /* WellnessPanelController.swift */; };
 		B5EACAEB40A387152CBC7635 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D58B04798ED0C4903941B73E /* Cocoa.framework */; };
 		B6796B09B25AC66233102B14 /* BreakOverlayWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ACB1E8D3D45FC4E228091A6 /* BreakOverlayWindowController.swift */; };
@@ -62,9 +60,7 @@
 		2C774269C58DB3EDA3F645D4 /* ContextualEducationEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContextualEducationEngine.swift; sourceTree = "<group>"; };
 		312DEADE8B5F600611CBB794 /* SettingsWindowController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
 		3A9BAFA319ACD5576DB5A684 /* AppWindowCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppWindowCoordinator.swift; sourceTree = "<group>"; };
-		3AE00D64881DF0E9FC784472 /* UpdateManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UpdateManager.swift; sourceTree = "<group>"; };
 		3BEFCCF71E0804B2270007B2 /* OnboardingFlowView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingFlowView.swift; sourceTree = "<group>"; };
-		3F6725393E7C53B8CCE3B00C /* BrewUpdateRunner.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BrewUpdateRunner.swift; sourceTree = "<group>"; };
 		42AA71CCAB0503FDC811972F /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		510376765075C33E627F3902 /* SettingsStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
 		558B167A5032DC447CA0A0A0 /* MenuBarLabelView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MenuBarLabelView.swift; sourceTree = "<group>"; };
@@ -76,7 +72,6 @@
 		6FBE202C8CE7480D8E0B1377 /* WellnessReminderEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WellnessReminderEngine.swift; sourceTree = "<group>"; };
 		7831391159927EE441224DA4 /* libCore.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libCore.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		7936F6C964C21143302BB3AC /* StatusMenuView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatusMenuView.swift; sourceTree = "<group>"; };
-		7D046A78DE86D9932FD2D47B /* knook.rb */ = {isa = PBXFileReference; includeInIndex = 1; path = knook.rb; sourceTree = "<group>"; };
 		7DD4A4C846058DBA98C705A6 /* generate-xcodeproj.rb */ = {isa = PBXFileReference; includeInIndex = 1; path = "generate-xcodeproj.rb"; sourceTree = "<group>"; };
 		7E3D3F96FEA981DE3BB64C07 /* BreakScheduler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BreakScheduler.swift; sourceTree = "<group>"; };
 		7FB69BE16F86EF358A2A15C7 /* Models.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
@@ -96,7 +91,6 @@
 		D8E4AD0B09DBB3C7BA44CC1D /* WellnessPanelController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WellnessPanelController.swift; sourceTree = "<group>"; };
 		E64D907D0F617EC616CCE96F /* AppEntry.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppEntry.swift; sourceTree = "<group>"; };
 		F5A41A464EDDD1BA68E26854 /* OnboardingFlowWindowController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingFlowWindowController.swift; sourceTree = "<group>"; };
-		FD4DD155C9B3C5E96EF7494A /* README.md */ = {isa = PBXFileReference; includeInIndex = 1; path = README.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -138,7 +132,6 @@
 		5FB24B5D95685F17E537AFD6 /* packaging */ = {
 			isa = PBXGroup;
 			children = (
-				93407E775B83D1C427497649 /* homebrew */,
 				0A89C45B771DBF17685609C8 /* macos */,
 			);
 			name = packaging;
@@ -156,7 +149,6 @@
 				3A9BAFA319ACD5576DB5A684 /* AppWindowCoordinator.swift */,
 				1ADD831FA8D3530C2706606A /* BreakOverlayView.swift */,
 				1ACB1E8D3D45FC4E228091A6 /* BreakOverlayWindowController.swift */,
-				3F6725393E7C53B8CCE3B00C /* BrewUpdateRunner.swift */,
 				558B167A5032DC447CA0A0A0 /* MenuBarLabelView.swift */,
 				3BEFCCF71E0804B2270007B2 /* OnboardingFlowView.swift */,
 				F5A41A464EDDD1BA68E26854 /* OnboardingFlowWindowController.swift */,
@@ -168,7 +160,6 @@
 				98406286AA6DA6EE87B9AD8B /* SharedStyles.swift */,
 				7936F6C964C21143302BB3AC /* StatusMenuView.swift */,
 				68572850C70E168F7F491BF9 /* TimerPhaseDisplay.swift */,
-				3AE00D64881DF0E9FC784472 /* UpdateManager.swift */,
 				D8E4AD0B09DBB3C7BA44CC1D /* WellnessPanelController.swift */,
 			);
 			name = AppShell;
@@ -185,15 +176,6 @@
 			path = Resources;
 			sourceTree = "<group>";
 		};
-		7D200F40B89320371F5F1D94 /* Casks */ = {
-			isa = PBXGroup;
-			children = (
-				7D046A78DE86D9932FD2D47B /* knook.rb */,
-			);
-			name = Casks;
-			path = Casks;
-			sourceTree = "<group>";
-		};
 		8C279075F6D1C17C525E1D7D /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -201,16 +183,6 @@
 				7831391159927EE441224DA4 /* libCore.a */,
 			);
 			name = Products;
-			sourceTree = "<group>";
-		};
-		93407E775B83D1C427497649 /* homebrew */ = {
-			isa = PBXGroup;
-			children = (
-				7D200F40B89320371F5F1D94 /* Casks */,
-				FD4DD155C9B3C5E96EF7494A /* README.md */,
-			);
-			name = homebrew;
-			path = homebrew;
 			sourceTree = "<group>";
 		};
 		B0A01D60DCF430B599AFE07F /* Core */ = {
@@ -374,7 +346,6 @@
 				DDCE0CB42E7E74E6E0184D06 /* AppWindowCoordinator.swift in Sources */,
 				3BC193AD87A61A75EFF7C144 /* BreakOverlayView.swift in Sources */,
 				B6796B09B25AC66233102B14 /* BreakOverlayWindowController.swift in Sources */,
-				1F66B4F6A3C35B16265E2B1D /* BrewUpdateRunner.swift in Sources */,
 				3F31B4BB134096BC9178FEB2 /* MenuBarLabelView.swift in Sources */,
 				551E22033E2F816D22EF376B /* OnboardingFlowView.swift in Sources */,
 				63E02B1D220E3DF7E945B217 /* OnboardingFlowWindowController.swift in Sources */,
@@ -385,7 +356,6 @@
 				19028CDB71ED90355C6EE7FD /* SharedStyles.swift in Sources */,
 				E462115D472F9D8B1CBF4393 /* StatusMenuView.swift in Sources */,
 				1598D652EE45B25FFEEBEFB8 /* TimerPhaseDisplay.swift in Sources */,
-				A71465282AE33B98C4D94045 /* UpdateManager.swift in Sources */,
 				AFBACD90F2A871298908FFD0 /* WellnessPanelController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
