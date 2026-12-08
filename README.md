@@ -80,6 +80,18 @@ Run the app:
 swift run
 ```
 
+With only the Xcode Command Line Tools installed, build a release with:
+
+```bash
+./build-release.sh
+```
+
+The script selects the SDK needed for a Command Line Tools-only build. Add `run` to build and launch the app:
+
+```bash
+./build-release.sh run
+```
+
 For the full local development workflow, including `swift run knook`, filtered test commands, and launch-time overrides such as `KNOOK_WORK`, `KNOOK_BREAK`, and `KNOOK_FORCE_ONBOARDING`, see [docs/local-development.md](docs/local-development.md).
 
 For a deeper install guide, including troubleshooting, uninstall, and reset steps, see [docs/installation.md](docs/installation.md).
