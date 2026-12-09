@@ -16,7 +16,9 @@ public final class LaunchAtLoginController: ObservableObject {
 
     public func setEnabled(_ enabled: Bool) throws {
         if enabled {
-            try SMAppService.mainApp.register()
+            if SMAppService.mainApp.status == .notRegistered {
+                try SMAppService.mainApp.register()
+            }
         } else {
             try SMAppService.mainApp.unregister()
         }

@@ -40,6 +40,8 @@ if [[ "${uninstall_app}" -eq 1 ]]; then
         exit 2
     fi
 
+    print -u2 'If Launch at login is enabled, cancel this command, turn it off in Knook, and quit Knook before uninstalling. This script cannot unregister the login item.'
+
     running_pids=$(pgrep -x knook || true)
     if [[ -n "${running_pids}" ]]; then
         for process_id in ${(f)running_pids}; do
