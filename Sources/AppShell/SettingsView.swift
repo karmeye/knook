@@ -35,6 +35,11 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     }
 }
 
+private func settingsFooter(_ text: String) -> some View {
+    Text(text)
+        .fixedSize(horizontal: false, vertical: true)
+}
+
 private struct SidebarIcon: View {
     let systemImage: String
     let color: Color
@@ -136,7 +141,7 @@ private struct GeneralSettingsPane: View {
                     }
                 ))
             } footer: {
-                Text("Launch knook automatically when you log in.")
+                settingsFooter("Launch knook automatically when you log in.")
             }
 
             Section {
@@ -156,7 +161,7 @@ private struct GeneralSettingsPane: View {
                     }
                 ))
             } footer: {
-                Text("Automatically pause break reminders during fullscreen apps or when your microphone is in use.")
+                settingsFooter("Automatically pause break reminders during fullscreen apps or when your microphone is in use.")
             }
 
             Section {
@@ -171,7 +176,7 @@ private struct GeneralSettingsPane: View {
                     Slider(value: idleMinutes, in: 1...15, step: 1)
                 }
             } footer: {
-                Text("Reset the break timer after this much idle time.")
+                settingsFooter("Reset the break timer after this much idle time.")
             }
         }
         .formStyle(.grouped)
@@ -236,7 +241,7 @@ private struct BreaksSettingsPane: View {
                     Slider(value: workMinutes, in: 10...90, step: 5)
                 }
             } footer: {
-                Text("How long you work before a break reminder appears.")
+                settingsFooter("How long you work before a break reminder appears.")
             }
 
             Section {
@@ -251,7 +256,7 @@ private struct BreaksSettingsPane: View {
                     Slider(value: breakSeconds, in: 10...120, step: 5)
                 }
             } footer: {
-                Text("How long the break overlay stays on screen.")
+                settingsFooter("How long the break overlay stays on screen.")
             }
 
             Section {
@@ -276,7 +281,7 @@ private struct BreaksSettingsPane: View {
                     }
                 ))
             } footer: {
-                Text("Casual: skip anytime. Balanced: skip after 8 seconds. Hardcore: no skipping.")
+                settingsFooter("Casual: skip anytime. Balanced: skip after 8 seconds. Hardcore: no skipping.")
             }
 
             Section {
@@ -288,7 +293,7 @@ private struct BreaksSettingsPane: View {
                     }
                 ))
             } footer: {
-                Text("When enabled, the break overlay stays on screen after the break ends until you click Dismiss. The next work interval won't start until then.")
+                settingsFooter("When enabled, the break overlay stays on screen after the break ends until you click Dismiss. The next work interval won't start until then.")
             }
 
             Section {
@@ -322,7 +327,7 @@ private struct BreaksSettingsPane: View {
                     }
                 }
             } footer: {
-                Text("Periodically take a longer break instead of a micro break.")
+                settingsFooter("Periodically take a longer break instead of a micro break.")
             }
         }
         .formStyle(.grouped)
@@ -371,7 +376,7 @@ private struct AppearanceSettingsPane: View {
                     }
                 }
             } footer: {
-                Text("Sound played when a break starts, and when a break ends.")
+                settingsFooter("Sound played when a break starts, and when a break ends.")
             }
 
             Section {
@@ -404,7 +409,7 @@ private struct AppearanceSettingsPane: View {
             } header: {
                 Text("Background style")
             } footer: {
-                Text("Visual theme for the break overlay.")
+                settingsFooter("Visual theme for the break overlay.")
             }
         }
         .formStyle(.grouped)
@@ -453,7 +458,7 @@ private struct ScheduleSettingsPane: View {
             } header: {
                 Text("Office Hours")
             } footer: {
-                Text("When office hours are set, break reminders only run during those times.")
+                settingsFooter("When office hours are set, break reminders only run during those times.")
             }
         }
         .formStyle(.grouped)
@@ -537,7 +542,7 @@ private struct WellnessSettingsPane: View {
                     .pickerStyle(.segmented)
                 }
             } footer: {
-                Text("Gentle reminders to check your posture.")
+                settingsFooter("Gentle reminders to check your posture.")
             }
 
             Section {
@@ -574,7 +579,25 @@ private struct WellnessSettingsPane: View {
                     .pickerStyle(.segmented)
                 }
             } footer: {
-                Text("Reminders to blink and rest your eyes.")
+                settingsFooter("Reminders to blink and rest your eyes.")
+            }
+
+            Section {
+                Picker("Visible for", selection: Binding(
+                    get: { model.settings.wellnessSettings.panelDuration },
+                    set: { newValue in
+                        model.settings.wellnessSettings.panelDuration = newValue
+                        model.saveSettings()
+                    }
+                )) {
+                    ForEach(WellnessPanelDuration.allCases) { duration in
+                        Text(duration.title).tag(duration)
+                    }
+                }
+            } header: {
+                Text("Panel")
+            } footer: {
+                settingsFooter("Click anywhere on the panel to dismiss it.")
             }
         }
         .formStyle(.grouped)
