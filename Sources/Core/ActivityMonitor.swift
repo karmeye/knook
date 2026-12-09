@@ -6,10 +6,15 @@ public protocol ActivityMonitoring: Sendable {
 }
 
 public final class ActivityMonitor: ActivityMonitoring, @unchecked Sendable {
+    private let anyInputEventType = CGEventType(rawValue: UInt32.max)!
+
     public init() {}
 
     public var idleSeconds: TimeInterval {
-        CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .null)
+        CGEventSource.secondsSinceLastEventType(
+            .combinedSessionState,
+            eventType: anyInputEventType
+        )
     }
 }
 

@@ -258,6 +258,39 @@ public enum WellnessDeliveryStyle: String, Codable, CaseIterable, Sendable, Iden
     public var id: String { rawValue }
 }
 
+public enum WellnessPanelDuration: String, Codable, CaseIterable, Hashable, Sendable, Identifiable {
+    case fiveSeconds
+    case tenSeconds
+    case fifteenSeconds
+    case thirtySeconds
+    case oneMinute
+    case untilClicked
+
+    public var id: String { rawValue }
+
+    public var seconds: TimeInterval? {
+        switch self {
+        case .fiveSeconds: 5
+        case .tenSeconds: 10
+        case .fifteenSeconds: 15
+        case .thirtySeconds: 30
+        case .oneMinute: 60
+        case .untilClicked: nil
+        }
+    }
+
+    public var title: String {
+        switch self {
+        case .fiveSeconds: "5 seconds"
+        case .tenSeconds: "10 seconds"
+        case .fifteenSeconds: "15 seconds"
+        case .thirtySeconds: "30 seconds"
+        case .oneMinute: "1 minute"
+        case .untilClicked: "Until clicked"
+        }
+    }
+}
+
 public struct WellnessReminderConfig: Codable, Hashable, Sendable {
     public var isEnabled: Bool
     public var interval: TimeInterval
@@ -273,10 +306,16 @@ public struct WellnessReminderConfig: Codable, Hashable, Sendable {
 public struct WellnessSettings: Codable, Hashable, Sendable {
     public var posture: WellnessReminderConfig
     public var blink: WellnessReminderConfig
+    public var panelDuration: WellnessPanelDuration
 
-    public init(posture: WellnessReminderConfig, blink: WellnessReminderConfig) {
+    public init(
+        posture: WellnessReminderConfig,
+        blink: WellnessReminderConfig,
+        panelDuration: WellnessPanelDuration = .fiveSeconds
+    ) {
         self.posture = posture
         self.blink = blink
+        self.panelDuration = panelDuration
     }
 
     public static let `default` = WellnessSettings(
@@ -288,6 +327,21 @@ public struct WellnessSettings: Codable, Hashable, Sendable {
         posture: WellnessReminderConfig(isEnabled: false, interval: 30 * 60, deliveryStyle: .panel),
         blink: WellnessReminderConfig(isEnabled: false, interval: 10 * 60, deliveryStyle: .panel)
     )
+
+    enum CodingKeys: String, CodingKey {
+        case posture
+        case blink
+        case panelDuration
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            posture: try container.decode(WellnessReminderConfig.self, forKey: .posture),
+            blink: try container.decode(WellnessReminderConfig.self, forKey: .blink),
+            panelDuration: try container.decodeIfPresent(WellnessPanelDuration.self, forKey: .panelDuration) ?? .fiveSeconds
+        )
+    }
 }
 
 public struct WellnessContext: Sendable {
@@ -321,13 +375,22 @@ public struct WellnessReminderEvent: Sendable, Identifiable, Hashable {
     public var title: String
     public var body: String
     public var deliveryStyle: WellnessDeliveryStyle
+    public var panelDuration: WellnessPanelDuration
     public var scheduledAt: Date
 
-    public init(kind: WellnessReminderKind, title: String, body: String, deliveryStyle: WellnessDeliveryStyle, scheduledAt: Date) {
+    public init(
+        kind: WellnessReminderKind,
+        title: String,
+        body: String,
+        deliveryStyle: WellnessDeliveryStyle,
+        panelDuration: WellnessPanelDuration = .fiveSeconds,
+        scheduledAt: Date
+    ) {
         self.kind = kind
         self.title = title
         self.body = body
         self.deliveryStyle = deliveryStyle
+        self.panelDuration = panelDuration
         self.scheduledAt = scheduledAt
     }
 }
@@ -401,39 +464,10 @@ public struct OnboardingState: Codable, Hashable, Sendable {
     }
 
     public static let `default` = OnboardingState(hasCompletedStarterSetup: false)
-    public static let migratedDefault = OnboardingState(hasCompletedStarterSetup: true)
-
-    enum CodingKeys: String, CodingKey {
-        case hasCompletedStarterSetup
-        case hasCompleted
-        case completedAt
-        case lastCompletedVersion
-    }
-
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        let completion = try container.decodeIfPresent(Bool.self, forKey: .hasCompletedStarterSetup)
-            ?? container.decodeIfPresent(Bool.self, forKey: .hasCompleted)
-            ?? false
-
-        self.init(
-            hasCompletedStarterSetup: completion,
-            completedAt: try container.decodeIfPresent(Date.self, forKey: .completedAt),
-            lastCompletedVersion: try container.decodeIfPresent(Int.self, forKey: .lastCompletedVersion)
-        )
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(hasCompletedStarterSetup, forKey: .hasCompletedStarterSetup)
-        try container.encodeIfPresent(completedAt, forKey: .completedAt)
-        try container.encodeIfPresent(lastCompletedVersion, forKey: .lastCompletedVersion)
-    }
 }
 
 public enum HintKind: String, Codable, CaseIterable, Sendable, Identifiable {
     case firstBreak
-    case firstWellness
 
     public var id: String { rawValue }
 
@@ -441,8 +475,6 @@ public enum HintKind: String, Codable, CaseIterable, Sendable, Identifiable {
         switch self {
         case .firstBreak:
             "Skip or postpone"
-        case .firstWellness:
-            "Turn this off anytime"
         }
     }
 
@@ -450,8 +482,6 @@ public enum HintKind: String, Codable, CaseIterable, Sendable, Identifiable {
         switch self {
         case .firstBreak:
             "If you need a little more time, you can postpone this break."
-        case .firstWellness:
-            "Posture and blink reminders live in Settings whenever you want to change them."
         }
     }
 
@@ -459,8 +489,6 @@ public enum HintKind: String, Codable, CaseIterable, Sendable, Identifiable {
         switch self {
         case .firstBreak:
             "pause.circle"
-        case .firstWellness:
-            "figure.seated.side.air.upper"
         }
     }
 }
@@ -488,26 +516,19 @@ public struct HintEvent: Sendable, Identifiable, Hashable {
 
 public struct ContextualEducationState: Codable, Hashable, Sendable {
     public var hasSeenFirstBreakHint: Bool
-    public var hasSeenFirstWellnessHint: Bool
 
-    public init(hasSeenFirstBreakHint: Bool, hasSeenFirstWellnessHint: Bool) {
+    public init(hasSeenFirstBreakHint: Bool) {
         self.hasSeenFirstBreakHint = hasSeenFirstBreakHint
-        self.hasSeenFirstWellnessHint = hasSeenFirstWellnessHint
     }
 
     public static let `default` = ContextualEducationState(
-        hasSeenFirstBreakHint: false,
-        hasSeenFirstWellnessHint: false
+        hasSeenFirstBreakHint: false
     )
 
-    public static let migratedDefault = ContextualEducationState(
-        hasSeenFirstBreakHint: true,
-        hasSeenFirstWellnessHint: true
-    )
 }
 
 public struct AppSettings: Codable, Hashable, Sendable {
-    public static let currentSchemaVersion = 5
+    public static let currentSchemaVersion = 6
 
     public var schemaVersion: Int
     public var breakSettings: BreakSettings
@@ -544,52 +565,6 @@ public struct AppSettings: Codable, Hashable, Sendable {
         contextualEducationState: .default
     )
 
-    public func migrated() -> AppSettings {
-        AppSettings(
-            schemaVersion: AppSettings.currentSchemaVersion,
-            breakSettings: breakSettings,
-            scheduleSettings: scheduleSettings,
-            smartPauseSettings: smartPauseSettings,
-            wellnessSettings: wellnessSettings,
-            onboardingState: OnboardingState(
-                hasCompletedStarterSetup: onboardingState.hasCompletedStarterSetup,
-                completedAt: onboardingState.completedAt,
-                lastCompletedVersion: onboardingState.lastCompletedVersion ?? AppSettings.currentSchemaVersion
-            ),
-            contextualEducationState: contextualEducationState
-        )
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case schemaVersion
-        case breakSettings
-        case scheduleSettings
-        case smartPauseSettings
-        case wellnessSettings
-        case onboardingState
-        case contextualEducationState
-    }
-
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        let schemaVersion = try container.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
-        let breakSettings = try container.decodeIfPresent(BreakSettings.self, forKey: .breakSettings) ?? .default
-        let scheduleSettings = try container.decodeIfPresent(ScheduleSettings.self, forKey: .scheduleSettings) ?? .default
-        let smartPauseSettings = try container.decodeIfPresent(SmartPauseSettings.self, forKey: .smartPauseSettings) ?? .migratedDefault
-        let wellnessSettings = try container.decodeIfPresent(WellnessSettings.self, forKey: .wellnessSettings) ?? .migratedDefault
-        let onboardingState = try container.decodeIfPresent(OnboardingState.self, forKey: .onboardingState) ?? .migratedDefault
-        let contextualEducationState = try container.decodeIfPresent(ContextualEducationState.self, forKey: .contextualEducationState) ?? .migratedDefault
-
-        self.init(
-            schemaVersion: schemaVersion,
-            breakSettings: breakSettings,
-            scheduleSettings: scheduleSettings,
-            smartPauseSettings: smartPauseSettings,
-            wellnessSettings: wellnessSettings,
-            onboardingState: onboardingState,
-            contextualEducationState: contextualEducationState
-        )
-    }
 }
 
 public struct BreakSession: Identifiable, Hashable, Sendable {

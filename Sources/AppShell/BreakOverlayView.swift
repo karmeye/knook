@@ -24,20 +24,34 @@ struct BreakOverlayView: View {
         model.appState.breakNeedsDismissal && model.appState.activeBreak?.id == session.id
     }
 
+    private var canSkip: Bool {
+        guard let skipAvailableAfter = session.skipAvailableAfter else { return false }
+        return model.appState.now >= skipAvailableAfter
+    }
+
     private var shouldShowNote: Bool {
         model.settings.breakSettings.manualBreakDismissal
             && session.scheduledEnd.timeIntervalSince(session.startedAt) >= 60
     }
 
-    private var firstFocusableButton: OverlayFocus {
+    private var firstFocusableElement: OverlayFocus {
         if isOver {
             return .dismiss
         }
-        return model.settings.breakSettings.allowEarlyEnd ? .endEarly : .skip
+        if model.settings.breakSettings.allowEarlyEnd {
+            return .endEarly
+        }
+        return canSkip ? .skip : .note
     }
 
-    private var lastFocusableButton: OverlayFocus {
-        isOver ? .dismiss : .skip
+    private var lastFocusableElement: OverlayFocus {
+        if isOver {
+            return .dismiss
+        }
+        if canSkip {
+            return .skip
+        }
+        return model.settings.breakSettings.allowEarlyEnd ? .endEarly : .note
     }
 
     @ViewBuilder
@@ -59,8 +73,8 @@ struct BreakOverlayView: View {
         if #available(macOS 14, *) {
             editor.onKeyPress(.tab, phases: .down) { keyPress in
                 focusedElement = keyPress.modifiers.contains(.shift)
-                    ? lastFocusableButton
-                    : firstFocusableButton
+                    ? lastFocusableElement
+                    : firstFocusableElement
                 return .handled
             }
         } else {
@@ -73,21 +87,24 @@ struct BreakOverlayView: View {
         _ title: String,
         focus: OverlayFocus,
         filled: Bool,
+        isEnabled: Bool = true,
         action: @escaping () -> Void
     ) -> some View {
         let button = Button(title, action: action)
             .buttonStyle(OverlayButtonStyle(filled: filled))
             .focused($focusedElement, equals: focus)
+            .focusable(isEnabled)
+            .disabled(!isEnabled)
 
         if #available(macOS 14, *) {
             button
                 .onKeyPress(.space, phases: .down) { _ in
-                    guard focusedElement == focus else { return .ignored }
+                    guard isEnabled, focusedElement == focus else { return .ignored }
                     action()
                     return .handled
                 }
                 .onKeyPress(.return, phases: .down) { _ in
-                    guard focusedElement == focus else { return .ignored }
+                    guard isEnabled, focusedElement == focus else { return .ignored }
                     action()
                     return .handled
                 }
@@ -133,7 +150,7 @@ struct BreakOverlayView: View {
                             }
                         }
 
-                        overlayButton("Skip", focus: .skip, filled: false) {
+                        overlayButton("Skip", focus: .skip, filled: false, isEnabled: canSkip) {
                             model.skipCurrentBreak()
                         }
                     }
@@ -330,9 +347,11 @@ struct BreakBackgroundView: View {
 
 private struct OverlayButtonStyle: ButtonStyle {
     let filled: Bool
+    @Environment(\.isEnabled) private var isEnabled
 
+    @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let content = configuration.label
             .font(.system(size: 15, weight: .medium))
             .foregroundStyle(filled ? .black : .white.opacity(0.85))
             .padding(.horizontal, 24)
@@ -351,7 +370,13 @@ private struct OverlayButtonStyle: ButtonStyle {
                 }
             }
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(isEnabled ? 1 : 0.4)
             .animation(.spring(duration: 0.2, bounce: 0), value: configuration.isPressed)
-            .pointerCursor()
+
+        if isEnabled {
+            content.pointerCursor()
+        } else {
+            content
+        }
     }
 }

@@ -27,8 +27,6 @@ public final class ContextualEducationEngine: @unchecked Sendable {
         switch kind {
         case .firstBreak:
             guard !state.hasSeenFirstBreakHint else { return nil }
-        case .firstWellness:
-            guard !state.hasSeenFirstWellnessHint else { return nil }
         }
 
         return HintEvent(
@@ -43,8 +41,6 @@ public final class ContextualEducationEngine: @unchecked Sendable {
         switch kind {
         case .firstBreak:
             state.hasSeenFirstBreakHint = true
-        case .firstWellness:
-            state.hasSeenFirstWellnessHint = true
         }
     }
 

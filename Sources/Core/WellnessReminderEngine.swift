@@ -53,6 +53,7 @@ public final class WellnessReminderEngine: @unchecked Sendable {
                         title: kind.title,
                         body: kind.body,
                         deliveryStyle: config.deliveryStyle,
+                        panelDuration: settings.panelDuration,
                         scheduledAt: context.now
                     )
                 )

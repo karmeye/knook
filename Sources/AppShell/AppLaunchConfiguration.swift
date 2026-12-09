@@ -6,23 +6,28 @@ struct AppLaunchConfiguration: Sendable, Equatable {
     let workIntervalOverride: TimeInterval?
     /// Override break duration in seconds (e.g. KNOOK_BREAK=5 for 5s)
     let breakDurationOverride: TimeInterval?
+    /// Override the Blink reminder interval for this launch (e.g. KNOOK_WELLNESS_TEST=3)
+    let wellnessIntervalOverride: TimeInterval?
 
-    init(forceOnboarding: Bool = false, workIntervalOverride: TimeInterval? = nil, breakDurationOverride: TimeInterval? = nil) {
+    init(
+        forceOnboarding: Bool = false,
+        workIntervalOverride: TimeInterval? = nil,
+        breakDurationOverride: TimeInterval? = nil,
+        wellnessIntervalOverride: TimeInterval? = nil
+    ) {
         self.forceOnboarding = forceOnboarding
         self.workIntervalOverride = workIntervalOverride
         self.breakDurationOverride = breakDurationOverride
+        self.wellnessIntervalOverride = wellnessIntervalOverride
     }
 
     init(environment: [String: String]) {
         self.forceOnboarding = Self.parseBoolean(
-            environment["KNOOK_FORCE_ONBOARDING"] ?? environment["NOOK_FORCE_ONBOARDING"]
+            environment["KNOOK_FORCE_ONBOARDING"]
         )
-        self.workIntervalOverride = Self.parseSeconds(
-            environment["KNOOK_WORK"] ?? environment["NOOK_WORK"]
-        )
-        self.breakDurationOverride = Self.parseSeconds(
-            environment["KNOOK_BREAK"] ?? environment["NOOK_BREAK"]
-        )
+        self.workIntervalOverride = Self.parseSeconds(environment["KNOOK_WORK"])
+        self.breakDurationOverride = Self.parseSeconds(environment["KNOOK_BREAK"])
+        self.wellnessIntervalOverride = Self.parseSeconds(environment["KNOOK_WELLNESS_TEST"])
     }
 
     static let current = AppLaunchConfiguration(environment: ProcessInfo.processInfo.environment)

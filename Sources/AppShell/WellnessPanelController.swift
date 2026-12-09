@@ -8,7 +8,10 @@ final class WellnessPanelController {
     private var dismissTask: Task<Void, Never>?
 
     func show(event: WellnessReminderEvent) {
+        guard !isVisible else { return }
+
         dismissTask?.cancel()
+        dismissTask = nil
 
         let panel = panel ?? makePanel()
         let screen = activeScreen.visibleFrame
@@ -17,13 +20,21 @@ final class WellnessPanelController {
             x: screen.maxX - panel.frame.width - margin,
             y: screen.maxY - panel.frame.height - margin
         ))
-        panel.contentView = NSHostingView(rootView: WellnessPanelView(event: event))
+        panel.contentView = NSHostingView(rootView: WellnessPanelView(event: event) { [weak self] in
+            self?.hide()
+        })
         panel.orderFrontRegardless()
         self.panel = panel
 
-        dismissTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(5))
-            self?.hide()
+        if let seconds = event.panelDuration.seconds {
+            dismissTask = Task { @MainActor [weak self] in
+                do {
+                    try await Task.sleep(for: .seconds(seconds))
+                } catch {
+                    return
+                }
+                self?.hide()
+            }
         }
     }
 
@@ -45,6 +56,7 @@ final class WellnessPanelController {
             defer: false
         )
         panel.level = .floating
+        panel.becomesKeyOnlyIfNeeded = true
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -54,6 +66,7 @@ final class WellnessPanelController {
 
 private struct WellnessPanelView: View {
     let event: WellnessReminderEvent
+    let onDismiss: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -67,5 +80,7 @@ private struct WellnessPanelView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .padding(8)
+        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .onTapGesture(perform: onDismiss)
     }
 }

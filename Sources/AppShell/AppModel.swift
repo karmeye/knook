@@ -19,7 +19,6 @@ final class AppModel: ObservableObject {
 
     private let scheduler: BreakScheduler
     private let wellnessReminderEngine: WellnessReminderEngine
-    private let contextualEducationEngine: ContextualEducationEngine
     private let settingsStore: SettingsStore
     private let activityMonitor: any ActivityMonitoring
     let launchAtLoginController: LaunchAtLoginController
@@ -27,6 +26,7 @@ final class AppModel: ObservableObject {
     private let fullscreenPauseProvider: FullscreenPauseConditionProvider
     private let microphonePauseProvider: MicrophoneActivePauseConditionProvider
     private let injectedWindowCoordinator: (any WindowCoordinator)?
+    private let wellnessIntervalOverride: TimeInterval?
     private let breakStatsStore: BreakStatsStore
     let activityLogStore: ActivityLogStore
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "knook", category: "Timer")
@@ -35,6 +35,7 @@ final class AppModel: ObservableObject {
     private var wakeObserver: NSObjectProtocol?
     private var hasHandledInitialAppLaunch = false
     private var lastTickDate: Date?
+    private var wellnessTimerPausedForBreakOverlay = false
 
     private lazy var settingsWindowController = SettingsWindowController()
     private lazy var onboardingFlowWindowController = OnboardingFlowWindowController()
@@ -80,10 +81,12 @@ final class AppModel: ObservableObject {
         )
         self.scheduler = scheduler
         self.wellnessReminderEngine = WellnessReminderEngine(
-            settings: loadedSettings.wellnessSettings,
+            settings: Self.wellnessSettingsForRuntime(
+                loadedSettings.wellnessSettings,
+                intervalOverride: launchConfiguration.wellnessIntervalOverride
+            ),
             idleResetThreshold: loadedSettings.scheduleSettings.idleResetThreshold
         )
-        self.contextualEducationEngine = ContextualEducationEngine(state: loadedSettings.contextualEducationState)
         self.settings = loadedSettings
         self.onboardingState = loadedSettings.onboardingState
         self.launchPhase = requiresStarterSetup ? .onboarding : .ready
@@ -93,6 +96,7 @@ final class AppModel: ObservableObject {
         self.fullscreenPauseProvider = fullscreenPauseProvider
         self.microphonePauseProvider = MicrophoneActivePauseConditionProvider()
         self.injectedWindowCoordinator = windowCoordinator
+        self.wellnessIntervalOverride = launchConfiguration.wellnessIntervalOverride
         self.breakStatsStore = BreakStatsStore()
         self.breakStats = BreakStatsStore().load()
         self.activityLogStore = ActivityLogStore()
@@ -135,6 +139,16 @@ final class AppModel: ObservableObject {
         launchConfiguration.forceOnboarding || !settings.onboardingState.hasCompletedStarterSetup
     }
 
+    private static func wellnessSettingsForRuntime(
+        _ settings: WellnessSettings,
+        intervalOverride: TimeInterval?
+    ) -> WellnessSettings {
+        guard let intervalOverride else { return settings }
+        var runtimeSettings = settings
+        runtimeSettings.blink.interval = intervalOverride
+        return runtimeSettings
+    }
+
     func tick(now: Date = Date()) {
         guard launchPhase == .ready else {
             appState = Self.setupState(now: now)
@@ -171,7 +185,6 @@ final class AppModel: ObservableObject {
 
         do {
             try settingsStore.save(settings)
-            settings = settings.migrated()
             onboardingState = settings.onboardingState
         } catch {
             settingsError = error.localizedDescription
@@ -183,12 +196,14 @@ final class AppModel: ObservableObject {
         menuBarMode = .active
         _ = scheduler.updateSettings(settings, now: now)
         wellnessReminderEngine.updateSettings(
-            settings.wellnessSettings,
+            Self.wellnessSettingsForRuntime(
+                settings.wellnessSettings,
+                intervalOverride: wellnessIntervalOverride
+            ),
             idleResetThreshold: settings.scheduleSettings.idleResetThreshold
         )
         configurePauseProviders()
         wellnessReminderEngine.reset(at: now)
-        contextualEducationEngine.updateState(settings.contextualEducationState)
         applySettingsSideEffects()
         tick(now: now)
         requestNotificationPermissions()
@@ -250,13 +265,14 @@ final class AppModel: ObservableObject {
     func saveSettings() {
         do {
             try settingsStore.save(settings)
-            settings = settings.migrated()
             onboardingState = settings.onboardingState
             wellnessReminderEngine.updateSettings(
-                settings.wellnessSettings,
+                Self.wellnessSettingsForRuntime(
+                    settings.wellnessSettings,
+                    intervalOverride: wellnessIntervalOverride
+                ),
                 idleResetThreshold: settings.scheduleSettings.idleResetThreshold
             )
-            contextualEducationEngine.updateState(settings.contextualEducationState)
             configurePauseProviders()
             if launchPhase == .ready {
                 let now = Date()
@@ -299,6 +315,7 @@ final class AppModel: ObservableObject {
         appState = snapshot.state
         logTimerState(snapshot: snapshot, now: now, idleSeconds: idleSeconds)
         reconcileTimerWindows()
+        syncWellnessTimerWithBreakOverlay(now: now)
 
         if snapshot.breakJustStarted, let breakSession = snapshot.state.activeBreak {
             playSound(for: settings.breakSettings.selectedSound)
@@ -383,8 +400,25 @@ final class AppModel: ObservableObject {
     }
 
     private func processWellnessReminders(now: Date, idleSeconds: TimeInterval) {
+        syncWellnessTimerWithBreakOverlay(now: now)
+        guard !windowCoordinator.isBreakOverlayVisible else { return }
+
         if let existing = pendingWellnessEvent,
            windowCoordinator.isVisible(.wellnessReminder(existing.kind)) {
+            let context = WellnessContext(
+                isOnboardingComplete: onboardingState.hasCompletedStarterSetup,
+                isPaused: appState.isPaused,
+                activeBreak: appState.activeBreak,
+                idleSeconds: idleSeconds,
+                isWithinOfficeHours: settings.scheduleSettings.isWithinOfficeHours(now),
+                now: now
+            )
+            for event in wellnessReminderEngine.advance(context: context) {
+                if event.deliveryStyle == .notification {
+                    scheduleNotification(title: event.title, body: event.body)
+                }
+                wellnessReminderEngine.markDelivered(event.kind, at: now)
+            }
             return
         }
 
@@ -413,36 +447,22 @@ final class AppModel: ObservableObject {
         }
 
         pendingWellnessEvent = event
-        if maybeShowContextualHint(.firstWellness, now: now) {
-            pendingWellnessEvent = nil
-        } else {
-            switch event.deliveryStyle {
-            case .panel:
-                windowCoordinator.show(.wellnessReminder(event.kind))
-            case .notification:
-                scheduleNotification(title: event.title, body: event.body)
-            }
+        switch event.deliveryStyle {
+        case .panel:
+            playSound(for: settings.breakSettings.selectedSound)
+            windowCoordinator.show(.wellnessReminder(event.kind))
+        case .notification:
+            scheduleNotification(title: event.title, body: event.body)
         }
         wellnessReminderEngine.markDelivered(event.kind, at: now)
     }
 
-    @discardableResult
-    private func maybeShowContextualHint(_ kind: HintKind, now: Date) -> Bool {
-        guard let hint = contextualEducationEngine.nextHint(
-            for: kind,
-            context: ContextualEducationContext(
-                isSetupComplete: onboardingState.hasCompletedStarterSetup,
-                now: now
-            )
-        ) else {
-            return false
-        }
+    private func syncWellnessTimerWithBreakOverlay(now: Date) {
+        let isBreakOverlayVisible = windowCoordinator.isBreakOverlayVisible
+        guard isBreakOverlayVisible != wellnessTimerPausedForBreakOverlay else { return }
 
-        windowCoordinator.show(.contextualHint(hint.kind))
-        contextualEducationEngine.markSeen(hint.kind)
-        settings.contextualEducationState = contextualEducationEngine.state
-        persistSettingsSnapshot()
-        return true
+        wellnessTimerPausedForBreakOverlay = isBreakOverlayVisible
+        wellnessReminderEngine.reset(at: now)
     }
 
     private func reconcileTimerWindows() {
@@ -469,18 +489,6 @@ final class AppModel: ObservableObject {
         logger.debug(
             "tick now=\(now.formatted(date: .omitted, time: .standard), privacy: .public) nextBreak=\(nextBreakDescription, privacy: .public) activeBreak=\(activeBreakDescription, privacy: .public) paused=\(snapshot.state.isPaused, privacy: .public) idleSeconds=\(idleSeconds, privacy: .public) overlayVisible=\(overlayVisible, privacy: .public)"
         )
-    }
-
-    private func persistSettingsSnapshot() {
-        do {
-            let persistedSettings = (try? settingsStore.load()) ?? settings.migrated()
-            var updatedSettings = persistedSettings
-            updatedSettings.contextualEducationState = settings.contextualEducationState
-            try settingsStore.save(updatedSettings)
-            settingsError = nil
-        } catch {
-            settingsError = error.localizedDescription
-        }
     }
 
     private static func setupState(now: Date) -> AppState {
