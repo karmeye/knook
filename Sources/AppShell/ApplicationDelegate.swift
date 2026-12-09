@@ -173,11 +173,18 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
         symbolImage?.isTemplate = true
         button.image = symbolImage
         if let countdown = content.countdownText {
-            button.title = countdown
             button.imagePosition = .imageLeading
-            button.font = NSFont.monospacedDigitSystemFont(ofSize: 0, weight: .regular)
+            button.alignment = .left
+            let font = NSFont.monospacedDigitSystemFont(
+                ofSize: NSFont.systemFontSize,
+                weight: .regular
+            )
+            button.attributedTitle = NSAttributedString(
+                string: countdown,
+                attributes: [.font: font]
+            )
         } else {
-            button.title = ""
+            button.attributedTitle = NSAttributedString(string: "")
             button.imagePosition = .imageOnly
         }
     }
