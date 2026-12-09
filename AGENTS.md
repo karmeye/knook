@@ -35,13 +35,6 @@ Environment: `KNOOK_FORCE_ONBOARDING=1 swift run` to force the onboarding flow d
 - `ActivityMonitor` detects idle time via `CGEventSource`.
 - `WellnessReminderEngine` and `ContextualEducationEngine` run independently from the break scheduler.
 
-## Contribution Guidelines
-
-- Keep everything native macOS — no Electron, no cross-platform abstractions.
-- Preserve privacy-first, local-only posture. No network calls, remote dependencies, or telemetry.
-- Prefer testable Core logic over view-driven state.
-- PRs need: user-facing summary, tests for logic changes, screenshots for UI changes.
-
 ## CI
 
-GitHub Actions runs `swift test` on macOS 15 with latest Xcode on pushes to main and PRs.
+GitHub Actions runs `swift test` on macOS 15 with latest Xcode.

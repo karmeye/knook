@@ -10,9 +10,9 @@
 
 knook is a native menu bar app for macOS that helps you take screen breaks without accounts, subscriptions, or cloud syncing.
 
-> knook is in active development and should be treated as early alpha software. UI details, contributor workflows, and local setup may still change as the app is being hardened.
+> knook is in active development and should be treated as early alpha software. UI details and local setup may still change.
 
-[Quick Start](#quick-start) · [Install Guide](docs/installation.md) · [What knook is](#what-knook-is) · [Why knook exists](#why-knook-exists) · [What It Feels Like](#what-it-feels-like) · [Current Capabilities](#current-capabilities) · [Repository Map](#repository-map) · [Contributing](#contributing) · [Support](#support)
+[Quick Start](#quick-start) · [Install Guide](docs/installation.md) · [What knook is](#what-knook-is) · [Why knook exists](#why-knook-exists) · [What It Feels Like](#what-it-feels-like) · [Current Capabilities](#current-capabilities) · [Repository Map](#repository-map)
 
 ## What knook is
 
@@ -24,7 +24,7 @@ It keeps track of your break rhythm locally, offers short and long breaks, and a
 
 Healthy break reminders should be available without a paywall, account system, or opaque syncing model.
 
-knook is being built as a community-owned, privacy-first alternative in this category: small, local-first, and understandable from the inside out.
+knook is a privacy-first alternative in this category, with a small, local-first design.
 
 ## What It Feels Like
 
@@ -113,7 +113,6 @@ KNOOK_FORCE_ONBOARDING=1 swift run
 - source build and developer setup are required today
 - screenshots and demo assets are not included in the README yet
 - signed and notarized distribution is still being finalized
-- the contributor-facing test workflow still needs cleanup
 
 ## Repository Map
 
@@ -123,35 +122,9 @@ KNOOK_FORCE_ONBOARDING=1 swift run
 - `docs/`: release and supporting project docs, including the local development guide
 - `packaging/`: macOS packaging assets, Xcode project generator, and release scripts
 
-## Contributing
-
-Contributions are welcome, especially around scheduler behavior, macOS polish, onboarding, and documentation.
-
-Start with [CONTRIBUTING.md](CONTRIBUTING.md) for local setup expectations and contribution guidelines. If you find a bug or want to propose a feature, open an issue or feature request in GitHub.
-
-## Support
-
-If you want to support ongoing maintenance, see [SUPPORT.md](SUPPORT.md).
-
 ## Privacy
 
 knook stores its settings locally in Application Support and does not send data to a server.
-
-## Roadmap
-
-### Near term
-
-- polish the reminder and break overlay interactions
-- improve keyboard accessibility and labeling
-- strengthen smart timing beyond the current MVP
-- tighten the public contributor workflow
-
-### Later
-
-- additional smart pause providers such as meetings and video contexts
-- AppleScript or Shortcuts support
-- Focus Filters integration
-- published notarized distribution
 
 ## License
 
