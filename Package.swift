@@ -17,9 +17,6 @@ let package = Package(
             targets: ["AppShell"]
         ),
     ],
-    dependencies: [
-        .package(url: "https://github.com/simibac/ConfettiSwiftUI.git", from: "1.1.0"),
-    ],
     targets: [
         .target(
             name: "Core"
@@ -28,7 +25,6 @@ let package = Package(
             name: "AppShell",
             dependencies: [
                 "Core",
-                "ConfettiSwiftUI",
             ],
             exclude: ["Resources/Assets.xcassets"],
             resources: [.process("Resources/AppIcon.png")]

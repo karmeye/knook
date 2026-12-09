@@ -101,23 +101,6 @@ app_target.add_resources(resource_refs)
   macos_group.new_file(name)
 end
 
-package_ref = project.new(Xcodeproj::Project::Object::XCRemoteSwiftPackageReference)
-package_ref.repositoryURL = "https://github.com/simibac/ConfettiSwiftUI.git"
-package_ref.requirement = {
-  "kind" => "upToNextMajorVersion",
-  "minimumVersion" => "1.1.0",
-}
-project.root_object.package_references << package_ref
-
-package_product = project.new(Xcodeproj::Project::Object::XCSwiftPackageProductDependency)
-package_product.package = package_ref
-package_product.product_name = "ConfettiSwiftUI"
-app_target.package_product_dependencies << package_product
-
-package_build_file = project.new(Xcodeproj::Project::Object::PBXBuildFile)
-package_build_file.product_ref = package_product
-app_target.frameworks_build_phase.files << package_build_file
-
 project.sort
 project.save
 

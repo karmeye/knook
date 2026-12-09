@@ -1,4 +1,3 @@
-import ConfettiSwiftUI
 import Core
 import SwiftUI
 
@@ -13,7 +12,6 @@ struct OnboardingFlowView: View {
     @State private var welcomeVisible = false
     @State private var setupVisible = false
     @State private var completeVisible = false
-    @State private var confettiTrigger = 0
     @State private var selectedPreset: OnboardingPreset = .eyeCare
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -50,16 +48,6 @@ struct OnboardingFlowView: View {
                     completeContent
                         .offset(y: completeVisible ? 0 : 20)
                         .opacity(completeVisible ? 1 : 0)
-                        .confettiCannon(
-                            counter: $confettiTrigger,
-                            num: 50,
-                            colors: [.white, .white.opacity(0.8), .white.opacity(0.6)],
-                            confettiSize: 8,
-                            rainHeight: 600,
-                            radius: 400,
-                            repetitions: 2,
-                            repetitionInterval: 0.5
-                        )
                 }
             }
         }
@@ -113,7 +101,6 @@ struct OnboardingFlowView: View {
                 completeVisible = true
             }
             try? await Task.sleep(for: .milliseconds(200))
-            confettiTrigger += 1
             try? await Task.sleep(for: .seconds(2.5))
             onFinish(preset)
         }

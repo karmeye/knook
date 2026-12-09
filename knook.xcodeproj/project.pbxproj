@@ -13,7 +13,6 @@
 		19028CDB71ED90355C6EE7FD /* SharedStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98406286AA6DA6EE87B9AD8B /* SharedStyles.swift */; };
 		1966D058BC7EBEE156BFF0C7 /* WellnessReminderEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FBE202C8CE7480D8E0B1377 /* WellnessReminderEngine.swift */; };
 		21D90D4E7EB083D328FAA658 /* PopoverContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 899B661B2BABF6937171EE76 /* PopoverContentView.swift */; };
-		2BEB4081CBB0A69519C34BB6 /* ConfettiSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = C17C0544A13CA3E54A507F90 /* ConfettiSwiftUI */; };
 		375D1CDD1212B0CD6BE08B97 /* OverlayWindowHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC643B172207AB06124E011E /* OverlayWindowHelper.swift */; };
 		3AE47F78E5B95B2B98A4A7CC /* ActivityMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949D0B0E40FEAF78A952C1E8 /* ActivityMonitor.swift */; };
 		3BC193AD87A61A75EFF7C144 /* BreakOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ADD831FA8D3530C2706606A /* BreakOverlayView.swift */; };
@@ -106,7 +105,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				B5EACAEB40A387152CBC7635 /* Cocoa.framework in Frameworks */,
-				2BEB4081CBB0A69519C34BB6 /* ConfettiSwiftUI in Frameworks */,
 				4697BA33DE0E136000DD2F0F /* libCore.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -265,7 +263,6 @@
 			);
 			name = knook;
 			packageProductDependencies = (
-				C17C0544A13CA3E54A507F90 /* ConfettiSwiftUI */,
 			);
 			productName = knook;
 			productReference = 97720BBEF36FA64835767B84 /* knook.app */;
@@ -308,7 +305,6 @@
 			mainGroup = EBBC135580EDA448E9217F66;
 			minimizedProjectReferenceProxies = 0;
 			packageReferences = (
-				2521336C3920DF1812E57552 /* XCRemoteSwiftPackageReference "ConfettiSwiftUI" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 8C279075F6D1C17C525E1D7D /* Products */;
@@ -616,24 +612,6 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		2521336C3920DF1812E57552 /* XCRemoteSwiftPackageReference "ConfettiSwiftUI" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/simibac/ConfettiSwiftUI.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 1.1.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		C17C0544A13CA3E54A507F90 /* ConfettiSwiftUI */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 2521336C3920DF1812E57552 /* XCRemoteSwiftPackageReference "ConfettiSwiftUI" */;
-			productName = ConfettiSwiftUI;
-		};
-/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 30D1FFE7C7607754275F75B3 /* Project object */;
 }
