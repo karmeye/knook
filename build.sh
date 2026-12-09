@@ -3,10 +3,11 @@
 set -euo pipefail
 
 repo_root=${0:A:h}
-developer_dir=$(xcode-select -p)
 
 build_configuration=release
 run_app=0
+install_app=0
+uninstall_app=0
 
 for argument in "$@"; do
     case "${argument}" in
@@ -16,12 +17,54 @@ for argument in "$@"; do
         run)
             run_app=1
             ;;
+        install)
+            install_app=1
+            ;;
+        uninstall)
+            uninstall_app=1
+            ;;
         *)
-            echo "Usage: ${0} [debug] [run]" >&2
+            echo "Usage: ${0} [debug] [run] [install|uninstall]" >&2
             exit 2
             ;;
     esac
 done
+
+if [[ "${uninstall_app}" -eq 1 ]]; then
+    if [[ "${run_app}" -eq 1 || "${install_app}" -eq 1 ]]; then
+        echo "Usage: ${0} [debug] [run] [install|uninstall]" >&2
+        exit 2
+    fi
+
+    running_pids=$(pgrep -x knook || true)
+    if [[ -n "${running_pids}" ]]; then
+        for process_id in ${(f)running_pids}; do
+            kill -TERM "${process_id}" 2>/dev/null || true
+        done
+
+        for attempt in {1..100}; do
+            if ! pgrep -x knook >/dev/null; then
+                break
+            fi
+            sleep 0.1
+        done
+
+        if pgrep -x knook >/dev/null; then
+            print -u2 'Knook did not quit; uninstall stopped.'
+            exit 1
+        fi
+    fi
+
+    install_path="/Applications/Knook.app"
+    if [[ -e "${install_path}" ]]; then
+        sudo rm -rf "${install_path}"
+    fi
+    rm -rf "${HOME}/Library/Application Support/knook"
+    echo "Uninstalled Knook and removed its local data."
+    exit 0
+fi
+
+developer_dir=$(xcode-select -p)
 
 cd "${repo_root}"
 
@@ -74,6 +117,32 @@ swift build -c "${build_configuration}"
 
 app_executable="${repo_root}/.build/${build_configuration}/knook"
 echo "${build_configuration} executable: ${app_executable}"
+
+if [[ "${install_app}" -eq 1 ]]; then
+    app_bundle="${repo_root}/.build/${build_configuration}/Knook.app"
+    resource_bundle="${repo_root}/.build/${build_configuration}/knook_AppShell.bundle"
+
+    if [[ ! -d "${resource_bundle}" ]]; then
+        echo "Missing Swift package resource bundle at ${resource_bundle}" >&2
+        exit 1
+    fi
+
+    mkdir -p "${app_bundle}/Contents/MacOS" "${app_bundle}/Contents/Resources"
+    cp "${app_executable}" "${app_bundle}/Contents/MacOS/knook"
+    cp "${repo_root}/packaging/macos/Info.plist" "${app_bundle}/Contents/Info.plist"
+    cp "${repo_root}/packaging/macos/AppIcon.icns" "${app_bundle}/Contents/Resources/AppIcon.icns"
+    ditto "${resource_bundle}" "${app_bundle}/knook_AppShell.bundle"
+
+    info_plist="${app_bundle}/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable knook" "${info_plist}"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier io.github.karmeye.knook" "${info_plist}"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 0.2.0" "${info_plist}"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 1" "${info_plist}"
+
+    install_path="/Applications/Knook.app"
+    sudo ditto "${app_bundle}" "${install_path}"
+    echo "Installed app: ${install_path}"
+fi
 
 if [[ "${run_app}" -eq 1 ]]; then
     exec "${app_executable}"

@@ -1,58 +1,29 @@
 # Installation
 
-## Summary
-
-`knook` supports direct installs from GitHub releases.
+Knook builds and installs locally with Swift Package Manager and the macOS Command Line Tools. Xcode is not required.
 
 ## Requirements
 
 - macOS 13 or newer
-- permission to install apps into `/Applications`
+- The macOS Command Line Tools
+- Permission to install apps in `/Applications`
 
 ## Install
 
-1. Open the latest release: [GitHub Releases](https://github.com/preetsuthar17/knook/releases/latest)
-2. Download the latest DMG
-3. Move `knook.app` into `/Applications`
-4. Launch `knook` once from `/Applications`
-
-## Troubleshooting
-
-### App does not start after installation
-
-Make sure `knook.app` is in `/Applications`, then try launching it again.
-
-### I want a clean first-time install
-
-Remove the app and all local settings:
+From the repository directory, run:
 
 ```bash
-pkill -x knook 2>/dev/null || true
-rm -rf /Applications/knook.app
-rm -rf ~/Library/Application\ Support/knook
-rm -rf ~/Library/Application\ Support/nook
-rm -rf ~/Library/Application\ Support/Nook
-rm -f ~/Library/Preferences/io.github.preetsuthar17.knook.plist
-rm -rf ~/Library/Saved\ Application\ State/io.github.preetsuthar17.knook.savedState
+./build.sh install
 ```
-Then install knook into `/Applications` again.
+
+The script builds Knook, packages it as `Knook.app`, and copies it to `/Applications`. It may ask for your Mac password. Launch Knook from Finder or Spotlight.
 
 ## Uninstall
 
-Remove just the app:
+From the repository directory, run:
 
 ```bash
-rm -rf /Applications/knook.app
+./build.sh uninstall
 ```
 
-Remove the app and all local settings:
-
-```bash
-pkill -x knook 2>/dev/null || true
-rm -rf /Applications/knook.app
-rm -rf ~/Library/Application\ Support/knook
-rm -rf ~/Library/Application\ Support/nook
-rm -rf ~/Library/Application\ Support/Nook
-rm -f ~/Library/Preferences/io.github.preetsuthar17.knook.plist
-rm -rf ~/Library/Saved\ Application\ State/io.github.preetsuthar17.knook.savedState
-```
+The script quits Knook, removes `Knook.app` from `/Applications`, and deletes its local settings and data from `~/Library/Application Support/knook`. It may ask for your Mac password.

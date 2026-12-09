@@ -57,7 +57,7 @@ app_target.build_configuration_list.build_configurations.each do |config|
   ]
   config.build_settings["MACOSX_DEPLOYMENT_TARGET"] = "13.0"
   config.build_settings["MARKETING_VERSION"] = marketing_version
-  config.build_settings["PRODUCT_BUNDLE_IDENTIFIER"] = "io.github.preetsuthar17.knook"
+  config.build_settings["PRODUCT_BUNDLE_IDENTIFIER"] = "io.github.karmeye.knook"
   config.build_settings["PRODUCT_NAME"] = "knook"
   config.build_settings["SDKROOT"] = "macosx"
   config.build_settings["SWIFT_EMIT_LOC_STRINGS"] = "YES"
