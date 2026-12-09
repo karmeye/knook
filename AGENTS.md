@@ -10,6 +10,7 @@ A privacy-first, open-source macOS menu bar app that reminds users to take scree
 
 ```bash
 swift build          # Build the package
+./build.sh           # Build the release executable without Xcode (requires Command Line Tools)
 swift test           # Run all tests
 swift run            # Run the app
 swift test --filter CoreTests.BreakSchedulerTests      # Run a single test class
