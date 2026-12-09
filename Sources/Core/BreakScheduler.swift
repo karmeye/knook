@@ -62,14 +62,15 @@ public final class BreakScheduler: @unchecked Sendable {
     }
 
     public func updateSettings(_ settings: AppSettings, now: Date) -> Snapshot {
-        self.settings = settings.migrated()
-        if settings.scheduleSettings.officeHours.isEmpty {
-            nextBreakDate = now.addingTimeInterval(settings.breakSettings.workInterval)
-        } else if !isWithinOfficeHours(now) {
+        let updatedSettings = settings.migrated()
+        self.settings = updatedSettings
+
+        if !isWithinOfficeHours(now) {
             nextBreakDate = nil
             activeBreak = nil
-        } else if nextBreakDate == nil {
-            nextBreakDate = now.addingTimeInterval(settings.breakSettings.workInterval)
+        } else if activeBreak == nil, nextBreakDate == nil {
+            // Keep an existing deadline; a changed work interval applies after the next break.
+            nextBreakDate = now.addingTimeInterval(updatedSettings.breakSettings.workInterval)
         }
 
         return advance(to: now, idleSeconds: 0)
