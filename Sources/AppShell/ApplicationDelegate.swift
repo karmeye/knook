@@ -25,6 +25,19 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
         super.init()
     }
 
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        _ = NSApp.setActivationPolicy(.accessory)
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        OverlayWindowHelper.activatePendingWindow()
+    }
+
+    // Keep SwiftUI from reopening the empty Settings scene when Knook is reopened.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        false
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.configureAppIcon()
 
@@ -91,7 +104,6 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
             popover = makePopover()
         }
         guard let popover else { return }
-        NSApp.activate(ignoringOtherApps: true)
         let isDark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         popover.contentViewController?.view.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)

@@ -1,12 +1,15 @@
-import SwiftUI
+import AppKit
 
 @main
-struct AppEntry: App {
-    @NSApplicationDelegateAdaptor(ApplicationDelegate.self) private var appDelegate
+@MainActor
+struct AppEntry {
+    private static var applicationDelegate: ApplicationDelegate?
 
-    var body: some Scene {
-        Settings {
-            EmptyView()
-        }
+    static func main() {
+        let application = NSApplication.shared
+        let delegate = ApplicationDelegate()
+        applicationDelegate = delegate
+        application.delegate = delegate
+        application.run()
     }
 }

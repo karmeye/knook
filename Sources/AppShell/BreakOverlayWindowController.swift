@@ -32,9 +32,8 @@ final class BreakOverlayWindowController {
         guard let window else { return }
         isDismissing = true
         OverlayWindowHelper.dismissOverlay(window) { [weak self] in
-            if self?.window === window {
-                self?.window = nil
-            }
+            guard let self, self.window === window else { return }
+            self.window = nil
         }
     }
 

@@ -1,10 +1,20 @@
+import AppKit
 import Core
 import SwiftUI
+
+private enum OverlayFocus: Hashable {
+    case note
+    case dismiss
+    case endEarly
+    case skip
+}
 
 struct BreakOverlayView: View {
     @ObservedObject var model: AppModel
     let session: BreakSession
     @State private var contentVisible = false
+    @State private var note = ""
+    @FocusState private var focusedElement: OverlayFocus?
 
     private var remainingText: String {
         model.appState.countdownText ?? "00:00"
@@ -12,6 +22,78 @@ struct BreakOverlayView: View {
 
     private var isOver: Bool {
         model.appState.breakNeedsDismissal && model.appState.activeBreak?.id == session.id
+    }
+
+    private var shouldShowNote: Bool {
+        model.settings.breakSettings.manualBreakDismissal
+            && session.scheduledEnd.timeIntervalSince(session.startedAt) >= 60
+    }
+
+    private var firstFocusableButton: OverlayFocus {
+        if isOver {
+            return .dismiss
+        }
+        return model.settings.breakSettings.allowEarlyEnd ? .endEarly : .skip
+    }
+
+    private var lastFocusableButton: OverlayFocus {
+        isOver ? .dismiss : .skip
+    }
+
+    @ViewBuilder
+    private var noteEditor: some View {
+        let editor = TextEditor(text: $note)
+            .font(.system(size: 16, design: .rounded))
+            .foregroundStyle(.white)
+            .lineSpacing(4)
+            .scrollContentBackground(.hidden)
+            .focused($focusedElement, equals: .note)
+            .padding(4)
+            .frame(height: 84)
+            .overlay {
+                Rectangle()
+                    .strokeBorder(.white.opacity(0.35), lineWidth: 0.5)
+                    .allowsHitTesting(false)
+            }
+            .frame(maxWidth: 480)
+        if #available(macOS 14, *) {
+            editor.onKeyPress(.tab, phases: .down) { keyPress in
+                focusedElement = keyPress.modifiers.contains(.shift)
+                    ? lastFocusableButton
+                    : firstFocusableButton
+                return .handled
+            }
+        } else {
+            editor
+        }
+    }
+
+    @ViewBuilder
+    private func overlayButton(
+        _ title: String,
+        focus: OverlayFocus,
+        filled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        let button = Button(title, action: action)
+            .buttonStyle(OverlayButtonStyle(filled: filled))
+            .focused($focusedElement, equals: focus)
+
+        if #available(macOS 14, *) {
+            button
+                .onKeyPress(.space, phases: .down) { _ in
+                    guard focusedElement == focus else { return .ignored }
+                    action()
+                    return .handled
+                }
+                .onKeyPress(.return, phases: .down) { _ in
+                    guard focusedElement == focus else { return .ignored }
+                    action()
+                    return .handled
+                }
+        } else {
+            button
+        }
     }
 
     var body: some View {
@@ -35,24 +117,25 @@ struct BreakOverlayView: View {
                     .monospacedDigit()
                     .foregroundStyle(.white.opacity(0.6))
 
+                if shouldShowNote {
+                    noteEditor
+                }
+
                 HStack(spacing: 14) {
                     if isOver {
-                        Button("Dismiss") {
+                        overlayButton("Dismiss", focus: .dismiss, filled: true) {
                             model.dismissBreak()
                         }
-                        .buttonStyle(OverlayButtonStyle(filled: true))
                     } else {
                         if model.settings.breakSettings.allowEarlyEnd {
-                            Button("End Early") {
+                            overlayButton("End Early", focus: .endEarly, filled: true) {
                                 model.endBreakEarly()
                             }
-                            .buttonStyle(OverlayButtonStyle(filled: true))
                         }
 
-                        Button("Skip") {
+                        overlayButton("Skip", focus: .skip, filled: false) {
                             model.skipCurrentBreak()
                         }
-                        .buttonStyle(OverlayButtonStyle(filled: false))
                     }
                 }
                 .padding(.top, 8)
@@ -65,6 +148,23 @@ struct BreakOverlayView: View {
             withAnimation(.spring(duration: 0.45, bounce: 0.08)) {
                 contentVisible = true
             }
+            DispatchQueue.main.async {
+                if shouldShowNote,
+                   NSApp.isActive,
+                   NSApp.keyWindow?.level == .screenSaver
+                {
+                    focusedElement = .note
+                }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .overlayWindowDidBecomeKey)) { notification in
+            guard shouldShowNote,
+                  let window = notification.object as? NSWindow,
+                  window.isKeyWindow
+            else {
+                return
+            }
+            focusedElement = .note
         }
     }
 }
