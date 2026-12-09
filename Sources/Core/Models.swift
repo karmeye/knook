@@ -132,36 +132,6 @@ public struct BreakSettings: Codable, Hashable, Sendable {
         backgroundStyle: .dawn
     )
 
-    private enum CodingKeys: String, CodingKey {
-        case workInterval
-        case microBreakDuration
-        case longBreakDuration
-        case longBreakCadence
-        case longBreaksEnabled
-        case allowEarlyEnd
-        case skipPolicy
-        case customMessages
-        case selectedSound
-        case selectedEndSound
-        case backgroundStyle
-        case manualBreakDismissal
-    }
-
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.workInterval = try container.decode(TimeInterval.self, forKey: .workInterval)
-        self.microBreakDuration = try container.decode(TimeInterval.self, forKey: .microBreakDuration)
-        self.longBreakDuration = try container.decode(TimeInterval.self, forKey: .longBreakDuration)
-        self.longBreakCadence = try container.decode(Int.self, forKey: .longBreakCadence)
-        self.longBreaksEnabled = try container.decode(Bool.self, forKey: .longBreaksEnabled)
-        self.allowEarlyEnd = try container.decode(Bool.self, forKey: .allowEarlyEnd)
-        self.skipPolicy = try container.decode(SkipPolicy.self, forKey: .skipPolicy)
-        self.customMessages = try container.decode([String].self, forKey: .customMessages)
-        self.selectedSound = try container.decode(BreakSound.self, forKey: .selectedSound)
-        self.selectedEndSound = try container.decodeIfPresent(BreakSound.self, forKey: .selectedEndSound) ?? .none
-        self.backgroundStyle = try container.decode(BreakBackgroundStyle.self, forKey: .backgroundStyle)
-        self.manualBreakDismissal = try container.decodeIfPresent(Bool.self, forKey: .manualBreakDismissal) ?? false
-    }
 }
 
 public struct ScheduleSettings: Codable, Hashable, Sendable {
@@ -204,26 +174,10 @@ public struct SmartPauseSettings: Codable, Hashable, Sendable {
         self.pauseDuringMicrophoneActive = pauseDuringMicrophoneActive
     }
 
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.pauseDuringFullscreenFocus = try container.decodeIfPresent(Bool.self, forKey: .pauseDuringFullscreenFocus) ?? false
-        self.pauseDuringMicrophoneActive = try container.decodeIfPresent(Bool.self, forKey: .pauseDuringMicrophoneActive) ?? false
-    }
-
     public static let `default` = SmartPauseSettings(
         pauseDuringFullscreenFocus: true,
         pauseDuringMicrophoneActive: true
     )
-
-    public static let migratedDefault = SmartPauseSettings(
-        pauseDuringFullscreenFocus: false,
-        pauseDuringMicrophoneActive: false
-    )
-
-    private enum CodingKeys: String, CodingKey {
-        case pauseDuringFullscreenFocus
-        case pauseDuringMicrophoneActive
-    }
 }
 
 public enum WellnessReminderKind: String, Codable, CaseIterable, Sendable, Identifiable {

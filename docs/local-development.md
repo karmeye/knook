@@ -51,7 +51,7 @@ Available overrides:
 - `KNOOK_WORK=<seconds>` sets the work interval for the current launch only
 - `KNOOK_BREAK=<seconds>` sets the break duration for the current launch only
 - `KNOOK_FORCE_ONBOARDING=1` forces the onboarding flow for the current launch only
-- legacy `NOOK_*` variants still work for existing local scripts
+- `KNOOK_WELLNESS_TEST=<seconds>` overrides the Blink interval for this launch, using the normal wellness reminder flow
 
 Examples:
 
@@ -64,9 +64,12 @@ KNOOK_WORK=30 swift run
 
 # Combine with force onboarding
 KNOOK_FORCE_ONBOARDING=1 KNOOK_WORK=10 KNOOK_BREAK=5 swift run
+
+# Use a 3-second Blink interval
+KNOOK_WELLNESS_TEST=3 swift run
 ```
 
-Values are in seconds. They override whatever is saved in settings without persisting.
+The work, break, and Blink interval values are seconds and override saved settings for that launch only. With `KNOOK_WELLNESS_TEST=3`, the Blink reminder follows its configured delivery after about 3 active seconds, then repeats after another 3 seconds.
 
 ## What To Verify
 
