@@ -8,6 +8,7 @@ build_configuration=release
 run_app=0
 install_app=0
 uninstall_app=0
+remove_data=0
 
 for argument in "$@"; do
     case "${argument}" in
@@ -23,8 +24,11 @@ for argument in "$@"; do
         uninstall)
             uninstall_app=1
             ;;
+        --remove-data)
+            remove_data=1
+            ;;
         *)
-            echo "Usage: ${0} [debug] [run] [install|uninstall]" >&2
+            echo "Usage: ${0} [debug] [run] [install|uninstall [--remove-data]]" >&2
             exit 2
             ;;
     esac
@@ -32,7 +36,7 @@ done
 
 if [[ "${uninstall_app}" -eq 1 ]]; then
     if [[ "${run_app}" -eq 1 || "${install_app}" -eq 1 ]]; then
-        echo "Usage: ${0} [debug] [run] [install|uninstall]" >&2
+        echo "Usage: ${0} [debug] [run] [install|uninstall [--remove-data]]" >&2
         exit 2
     fi
 
@@ -59,9 +63,18 @@ if [[ "${uninstall_app}" -eq 1 ]]; then
     if [[ -e "${install_path}" ]]; then
         sudo rm -rf "${install_path}"
     fi
-    rm -rf "${HOME}/Library/Application Support/knook"
-    echo "Uninstalled Knook and removed its local data."
+    if [[ "${remove_data}" -eq 1 ]]; then
+        rm -rf "${HOME}/Library/Application Support/knook"
+        echo "Uninstalled Knook and removed its local data."
+    else
+        echo "Uninstalled Knook. Local data was kept."
+    fi
     exit 0
+fi
+
+if [[ "${remove_data}" -eq 1 ]]; then
+    echo "Usage: ${0} [debug] [run] [install|uninstall [--remove-data]]" >&2
+    exit 2
 fi
 
 developer_dir=$(xcode-select -p)

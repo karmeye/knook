@@ -26,4 +26,12 @@ From the repository directory, run:
 ./build.sh uninstall
 ```
 
-The script quits Knook, removes `Knook.app` from `/Applications`, and deletes its local settings and data from `~/Library/Application Support/knook`. It may ask for your Mac password.
+This quits Knook and removes `Knook.app` from `/Applications`, while keeping its local data.
+
+To also delete the local settings and data from `~/Library/Application Support/knook`, run:
+
+```bash
+./build.sh uninstall --remove-data
+```
+
+Removing the app may ask for your Mac password.
