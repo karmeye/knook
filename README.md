@@ -99,28 +99,8 @@ For a deeper install guide, including troubleshooting, uninstall, and reset step
 Quick examples:
 
 ```bash
-swift test
-```
-
-```bash
 KNOOK_FORCE_ONBOARDING=1 swift run
 ```
-
-`swift test` currently expects a full Xcode installation in this repository's setup.
-
-## Known Limitations
-
-- source build and developer setup are required today
-- screenshots and demo assets are not included in the README yet
-- signed and notarized distribution is still being finalized
-
-## Repository Map
-
-- `Sources/AppShell/`: macOS app shell, menu bar UI, windows, and app coordination
-- `Sources/Core/`: scheduler, models, persistence, and platform integration
-- `Tests/`: scheduler, persistence, and app test coverage
-- `docs/`: release and supporting project docs, including the local development guide
-- `packaging/`: macOS packaging assets, Xcode project generator, and release scripts
 
 ## Privacy
 
