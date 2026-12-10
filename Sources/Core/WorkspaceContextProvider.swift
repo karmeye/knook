@@ -129,6 +129,41 @@ public final class MicrophoneActivePauseConditionProvider: PauseConditionProvide
     }
 }
 
+public final class ScreenAwayPauseConditionProvider: PauseConditionProvider, @unchecked Sendable {
+    public let name = "Screen Saver or Lock"
+    public let resetsCountdownOnResume = true
+
+    private let lock = NSLock()
+    private var isAway = false
+    private var returnedFromAway = false
+
+    public init() {}
+
+    public func setAway(_ isAway: Bool) {
+        lock.lock()
+        if self.isAway && !isAway {
+            returnedFromAway = true
+        }
+        self.isAway = isAway
+        lock.unlock()
+    }
+
+    public func consumeReturnFromAway() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        let didReturn = returnedFromAway
+        returnedFromAway = false
+        return didReturn
+    }
+
+    public func isPaused(at date: Date) -> Bool {
+        _ = date
+        lock.lock()
+        defer { lock.unlock() }
+        return isAway
+    }
+}
+
 public final class CoreAudioMicrophoneChecker: MicrophoneStateChecking, @unchecked Sendable {
     public init() {}
 

@@ -25,6 +25,7 @@ final class AppModel: ObservableObject {
     private let workspaceContextProvider: any WorkspaceContextProviding
     private let fullscreenPauseProvider: FullscreenPauseConditionProvider
     private let microphonePauseProvider: MicrophoneActivePauseConditionProvider
+    private let screenAwayPauseProvider: ScreenAwayPauseConditionProvider
     private let injectedWindowCoordinator: (any WindowCoordinator)?
     private let wellnessIntervalOverride: TimeInterval?
     private let breakStatsStore: BreakStatsStore
@@ -33,6 +34,7 @@ final class AppModel: ObservableObject {
 
     private var timerCancellable: AnyCancellable?
     private var wakeObserver: NSObjectProtocol?
+    private var screenAwayEventObserver: ScreenAwayEventObserver?
     private var hasHandledInitialAppLaunch = false
     private var lastTickDate: Date?
     private var wellnessTimerPausedForBreakOverlay = false
@@ -79,6 +81,7 @@ final class AppModel: ObservableObject {
         let fullscreenPauseProvider = FullscreenPauseConditionProvider(
             workspaceContextProvider: workspaceContextProvider
         )
+        let screenAwayPauseProvider = ScreenAwayPauseConditionProvider()
         self.scheduler = scheduler
         self.wellnessReminderEngine = WellnessReminderEngine(
             settings: Self.wellnessSettingsForRuntime(
@@ -95,6 +98,7 @@ final class AppModel: ObservableObject {
         self.workspaceContextProvider = workspaceContextProvider
         self.fullscreenPauseProvider = fullscreenPauseProvider
         self.microphonePauseProvider = MicrophoneActivePauseConditionProvider()
+        self.screenAwayPauseProvider = screenAwayPauseProvider
         self.injectedWindowCoordinator = windowCoordinator
         self.wellnessIntervalOverride = launchConfiguration.wellnessIntervalOverride
         self.breakStatsStore = BreakStatsStore()
@@ -104,7 +108,8 @@ final class AppModel: ObservableObject {
         scheduler.setPauseProviders(Self.makePauseProviders(
             settings: loadedSettings,
             fullscreenPauseProvider: fullscreenPauseProvider,
-            microphonePauseProvider: microphonePauseProvider
+            microphonePauseProvider: microphonePauseProvider,
+            screenAwayPauseProvider: screenAwayPauseProvider
         ))
 
         let now = Date()
@@ -113,6 +118,9 @@ final class AppModel: ObservableObject {
             : scheduler.currentState(now: now)
 
         if observesSystemEvents {
+            self.screenAwayEventObserver = ScreenAwayEventObserver(
+                pauseProvider: screenAwayPauseProvider
+            )
             self.bindSystemEvents()
         }
         if startsTimer {
@@ -161,6 +169,10 @@ final class AppModel: ObservableObject {
             return
         }
         lastTickDate = now
+
+        if screenAwayPauseProvider.consumeReturnFromAway() {
+            wellnessReminderEngine.reset(at: now)
+        }
 
         let idleSeconds = activityMonitor.idleSeconds
 
@@ -507,7 +519,8 @@ final class AppModel: ObservableObject {
             Self.makePauseProviders(
                 settings: settings,
                 fullscreenPauseProvider: fullscreenPauseProvider,
-                microphonePauseProvider: microphonePauseProvider
+                microphonePauseProvider: microphonePauseProvider,
+                screenAwayPauseProvider: screenAwayPauseProvider
             )
         )
     }
@@ -515,7 +528,8 @@ final class AppModel: ObservableObject {
     private static func makePauseProviders(
         settings: AppSettings,
         fullscreenPauseProvider: FullscreenPauseConditionProvider,
-        microphonePauseProvider: MicrophoneActivePauseConditionProvider
+        microphonePauseProvider: MicrophoneActivePauseConditionProvider,
+        screenAwayPauseProvider: ScreenAwayPauseConditionProvider
     ) -> [any PauseConditionProvider] {
         var providers: [any PauseConditionProvider] = []
         if settings.smartPauseSettings.pauseDuringFullscreenFocus {
@@ -524,6 +538,7 @@ final class AppModel: ObservableObject {
         if settings.smartPauseSettings.pauseDuringMicrophoneActive {
             providers.append(microphonePauseProvider)
         }
+        providers.append(screenAwayPauseProvider)
         return providers
     }
 }

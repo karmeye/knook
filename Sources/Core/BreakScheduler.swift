@@ -2,7 +2,12 @@ import Foundation
 
 public protocol PauseConditionProvider: Sendable {
     var name: String { get }
+    var resetsCountdownOnResume: Bool { get }
     func isPaused(at date: Date) -> Bool
+}
+
+public extension PauseConditionProvider {
+    var resetsCountdownOnResume: Bool { false }
 }
 
 public final class BreakScheduler: @unchecked Sendable {
@@ -32,6 +37,7 @@ public final class BreakScheduler: @unchecked Sendable {
         var providerName: String
         var pausedAt: Date
         var remainingUntilBreak: TimeInterval?
+        var resetsCountdownOnResume: Bool
     }
 
     private var settings: AppSettings
@@ -350,11 +356,18 @@ public final class BreakScheduler: @unchecked Sendable {
 
     private func enterAutomaticPause(named providerName: String, now: Date) {
         if automaticPauseState == nil {
+            let providerResetsCountdown = pauseProviders.first {
+                $0.name == providerName
+            }?.resetsCountdownOnResume ?? false
             automaticPauseState = AutomaticPauseState(
                 providerName: providerName,
                 pausedAt: now,
-                remainingUntilBreak: nextBreakDate.map { max($0.timeIntervalSince(now), 0) }
+                remainingUntilBreak: nextBreakDate.map { max($0.timeIntervalSince(now), 0) },
+                resetsCountdownOnResume: providerResetsCountdown
             )
+        } else if let provider = pauseProviders.first(where: { $0.name == providerName }),
+                  provider.resetsCountdownOnResume {
+            automaticPauseState?.resetsCountdownOnResume = true
         }
 
         isPaused = true
@@ -370,6 +383,13 @@ public final class BreakScheduler: @unchecked Sendable {
         self.automaticPauseState = nil
         isPaused = false
         pauseReason = nil
+
+        if automaticPauseState.resetsCountdownOnResume {
+            nextBreakDate = now.addingTimeInterval(settings.breakSettings.workInterval)
+            postponedUntil = nil
+            idleResetApplied = false
+            return
+        }
 
         if breakWouldHaveBeenDue {
             nextBreakDate = now.addingTimeInterval(smartPauseResumeGracePeriod)
