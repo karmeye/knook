@@ -68,6 +68,10 @@ public final class BreakScheduler: @unchecked Sendable {
         self.pauseProviders = pauseProviders
     }
 
+    public var isWorkIntervalPendingAfterDismissal: Bool {
+        workIntervalPendingAfterDismissal
+    }
+
     public func updateSettings(_ settings: AppSettings, now: Date) -> Snapshot {
         self.settings = settings
 
@@ -175,6 +179,9 @@ public final class BreakScheduler: @unchecked Sendable {
     }
 
     public func startBreakNow(at now: Date) -> Snapshot {
+        guard !workIntervalPendingAfterDismissal else {
+            return snapshot(now: now, breakJustStarted: false, breakJustEnded: false)
+        }
         beginBreak(at: now)
         return snapshot(now: now, breakJustStarted: true, breakJustEnded: false)
     }

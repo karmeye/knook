@@ -31,10 +31,3 @@ public protocol WindowCoordinator: AnyObject {
     var isBreakOverlayVisible: Bool { get }
     var currentBreakOverlaySessionID: UUID? { get }
 }
-
-public extension WindowCoordinator {
-    func hideBreakOverlay(completion: @escaping @MainActor () -> Void) {
-        hideBreakOverlay()
-        completion()
-    }
-}

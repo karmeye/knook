@@ -68,6 +68,11 @@ final class AppModelTimerTests: XCTestCase {
             isBreakOverlayVisible = false
             currentBreakOverlaySessionID = nil
         }
+
+        func hideBreakOverlay(completion: @escaping @MainActor () -> Void) {
+            hideBreakOverlay()
+            completion()
+        }
     }
 
     func testWorkPhaseCountdownDecreasesEveryTick() throws {

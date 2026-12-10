@@ -13,6 +13,7 @@ struct BreakOverlayView: View {
     @ObservedObject var model: AppModel
     let session: BreakSession
     @State private var contentVisible = false
+    @State private var dismissalStarted = false
     @State private var note = ""
     @FocusState private var focusedElement: OverlayFocus?
 
@@ -21,7 +22,8 @@ struct BreakOverlayView: View {
     }
 
     private var isOver: Bool {
-        model.appState.breakNeedsDismissal && model.appState.activeBreak?.id == session.id
+        dismissalStarted
+            || (model.appState.breakNeedsDismissal && model.appState.activeBreak?.id == session.id)
     }
 
     private var canSkip: Bool {
@@ -34,24 +36,29 @@ struct BreakOverlayView: View {
             && session.scheduledEnd.timeIntervalSince(session.startedAt) >= 60
     }
 
-    private var firstFocusableElement: OverlayFocus {
+    private var focusOrder: [OverlayFocus] {
+        var elements: [OverlayFocus] = []
+        if shouldShowNote {
+            elements.append(.note)
+        }
         if isOver {
-            return .dismiss
+            elements.append(.dismiss)
+        } else {
+            if model.settings.breakSettings.allowEarlyEnd {
+                elements.append(.endEarly)
+            }
+            if canSkip {
+                elements.append(.skip)
+            }
         }
-        if model.settings.breakSettings.allowEarlyEnd {
-            return .endEarly
-        }
-        return canSkip ? .skip : .note
+        return elements
     }
 
-    private var lastFocusableElement: OverlayFocus {
-        if isOver {
-            return .dismiss
-        }
-        if canSkip {
-            return .skip
-        }
-        return model.settings.breakSettings.allowEarlyEnd ? .endEarly : .note
+    private func moveFocus(from focus: OverlayFocus, backwards: Bool) {
+        let elements = focusOrder
+        guard let currentIndex = elements.firstIndex(of: focus), !elements.isEmpty else { return }
+        let nextIndex = (currentIndex + (backwards ? elements.count - 1 : 1)) % elements.count
+        focusedElement = elements[nextIndex]
     }
 
     @ViewBuilder
@@ -72,9 +79,7 @@ struct BreakOverlayView: View {
             .frame(maxWidth: 480)
         if #available(macOS 14, *) {
             editor.onKeyPress(.tab, phases: .down) { keyPress in
-                focusedElement = keyPress.modifiers.contains(.shift)
-                    ? lastFocusableElement
-                    : firstFocusableElement
+                moveFocus(from: .note, backwards: keyPress.modifiers.contains(.shift))
                 return .handled
             }
         } else {
@@ -98,6 +103,11 @@ struct BreakOverlayView: View {
 
         if #available(macOS 14, *) {
             button
+                .onKeyPress(.tab, phases: .down) { keyPress in
+                    guard isEnabled else { return .ignored }
+                    moveFocus(from: focus, backwards: keyPress.modifiers.contains(.shift))
+                    return .handled
+                }
                 .onKeyPress(.space, phases: .down) { _ in
                     guard isEnabled, focusedElement == focus else { return .ignored }
                     action()
@@ -141,6 +151,7 @@ struct BreakOverlayView: View {
                 HStack(spacing: 14) {
                     if isOver {
                         overlayButton("Dismiss", focus: .dismiss, filled: true) {
+                            dismissalStarted = true
                             model.dismissBreak()
                         }
                     } else {
@@ -150,7 +161,7 @@ struct BreakOverlayView: View {
                             }
                         }
 
-                        overlayButton("Skip", focus: .skip, filled: false, isEnabled: canSkip) {
+                        overlayButton("Skip", focus: .skip, filled: true, isEnabled: canSkip) {
                             model.skipCurrentBreak()
                         }
                     }
@@ -166,22 +177,29 @@ struct BreakOverlayView: View {
                 contentVisible = true
             }
             DispatchQueue.main.async {
-                if shouldShowNote,
-                   NSApp.isActive,
-                   NSApp.keyWindow?.level == .screenSaver
-                {
+                guard NSApp.isActive, NSApp.keyWindow?.level == .screenSaver else { return }
+                if shouldShowNote {
                     focusedElement = .note
+                } else if isOver {
+                    focusedElement = .dismiss
                 }
             }
         }
+        .onChange(of: isOver) { newValue in
+            guard newValue, focusedElement != .note else { return }
+            focusedElement = .dismiss
+        }
         .onReceive(NotificationCenter.default.publisher(for: .overlayWindowDidBecomeKey)) { notification in
-            guard shouldShowNote,
-                  let window = notification.object as? NSWindow,
+            guard let window = notification.object as? NSWindow,
                   window.isKeyWindow
             else {
                 return
             }
-            focusedElement = .note
+            if shouldShowNote {
+                focusedElement = .note
+            } else if isOver {
+                focusedElement = .dismiss
+            }
         }
     }
 }
