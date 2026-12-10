@@ -45,6 +45,7 @@ public final class BreakScheduler: @unchecked Sendable {
     private var pauseProviders: [any PauseConditionProvider]
     private var nextBreakDate: Date?
     private var activeBreak: BreakSession?
+    private var workIntervalPendingAfterDismissal = false
     private var isPaused = false
     private var pauseReason: String?
     private var automaticPauseState: AutomaticPauseState?
@@ -73,7 +74,7 @@ public final class BreakScheduler: @unchecked Sendable {
         if !isWithinOfficeHours(now) {
             nextBreakDate = nil
             activeBreak = nil
-        } else if activeBreak == nil, nextBreakDate == nil {
+        } else if activeBreak == nil, nextBreakDate == nil, !workIntervalPendingAfterDismissal {
             // Keep an existing deadline; a changed work interval applies after the next break.
             nextBreakDate = now.addingTimeInterval(settings.breakSettings.workInterval)
         }
@@ -103,6 +104,11 @@ public final class BreakScheduler: @unchecked Sendable {
             nextBreakDate = nil
             statusText = "Outside office hours"
             return snapshot(now: now, breakJustStarted: false, breakJustEnded: hadActiveBreak)
+        }
+
+        if workIntervalPendingAfterDismissal {
+            statusText = "Break dismissed"
+            return snapshot(now: now, breakJustStarted: false, breakJustEnded: false)
         }
 
         if activeBreak == nil, let provider = pauseProviders.first(where: { $0.isPaused(at: now) }) {
@@ -223,9 +229,25 @@ public final class BreakScheduler: @unchecked Sendable {
         }
 
         let kind = breakSession.kind
-        completeActiveBreak(at: now)
+        completeActiveBreak(at: now, deferWorkInterval: true)
         statusText = "Break dismissed"
         return snapshot(now: now, breakJustStarted: false, breakJustEnded: true, completedBreakKind: kind)
+    }
+
+    public func startWorkIntervalAfterDismissal(at now: Date) -> Snapshot {
+        guard workIntervalPendingAfterDismissal else {
+            return snapshot(now: now, breakJustStarted: false, breakJustEnded: false)
+        }
+
+        workIntervalPendingAfterDismissal = false
+        if isWithinOfficeHours(now) {
+            nextBreakDate = now.addingTimeInterval(settings.breakSettings.workInterval)
+            statusText = "Nice work. Next break in \(settings.breakSettings.workInterval.countdownString)"
+        } else {
+            nextBreakDate = nil
+            statusText = "Outside office hours"
+        }
+        return snapshot(now: now, breakJustStarted: false, breakJustEnded: false)
     }
 
     public func pause(reason: String = "Manual Pause", now: Date) -> Snapshot {
@@ -297,7 +319,7 @@ public final class BreakScheduler: @unchecked Sendable {
         statusText = "\(kind.title) started"
     }
 
-    private func completeActiveBreak(at now: Date) {
+    private func completeActiveBreak(at now: Date, deferWorkInterval: Bool = false) {
         guard let activeBreak else { return }
 
         switch activeBreak.kind {
@@ -309,8 +331,13 @@ public final class BreakScheduler: @unchecked Sendable {
 
         self.activeBreak = nil
         postponedUntil = nil
-        nextBreakDate = now.addingTimeInterval(settings.breakSettings.workInterval)
-        statusText = "Nice work. Next break in \(settings.breakSettings.workInterval.countdownString)"
+        if deferWorkInterval {
+            workIntervalPendingAfterDismissal = true
+            nextBreakDate = nil
+        } else {
+            nextBreakDate = now.addingTimeInterval(settings.breakSettings.workInterval)
+            statusText = "Nice work. Next break in \(settings.breakSettings.workInterval.countdownString)"
+        }
     }
 
     private var nextBreakKind: BreakKind {

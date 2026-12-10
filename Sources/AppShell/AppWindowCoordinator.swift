@@ -97,7 +97,11 @@ final class AppWindowCoordinator: WindowCoordinator {
     }
 
     func hideBreakOverlay() {
-        breakOverlayController.hide()
+        hideBreakOverlay(completion: {})
+    }
+
+    func hideBreakOverlay(completion: @escaping @MainActor () -> Void) {
+        breakOverlayController.hide(completion: completion)
         currentBreakOverlaySessionID = nil
     }
 

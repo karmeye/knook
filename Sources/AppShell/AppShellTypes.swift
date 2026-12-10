@@ -27,6 +27,14 @@ public protocol WindowCoordinator: AnyObject {
     func isVisible(_ route: WindowRoute) -> Bool
     func showBreakOverlay(session: BreakSession)
     func hideBreakOverlay()
+    func hideBreakOverlay(completion: @escaping @MainActor () -> Void)
     var isBreakOverlayVisible: Bool { get }
     var currentBreakOverlaySessionID: UUID? { get }
+}
+
+public extension WindowCoordinator {
+    func hideBreakOverlay(completion: @escaping @MainActor () -> Void) {
+        hideBreakOverlay()
+        completion()
+    }
 }

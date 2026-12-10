@@ -38,6 +38,7 @@ final class AppModel: ObservableObject {
     private var hasHandledInitialAppLaunch = false
     private var lastTickDate: Date?
     private var wellnessTimerPausedForBreakOverlay = false
+    private var shouldStartWorkIntervalAfterOverlayDismissal = false
 
     private lazy var settingsWindowController = SettingsWindowController()
     private lazy var onboardingFlowWindowController = OnboardingFlowWindowController()
@@ -271,6 +272,7 @@ final class AppModel: ObservableObject {
         guard launchPhase == .ready else { return }
         let now = Date()
         let snapshot = scheduler.dismissBreak(at: now)
+        shouldStartWorkIntervalAfterOverlayDismissal = true
         apply(snapshot: snapshot, now: now, idleSeconds: activityMonitor.idleSeconds)
     }
 
@@ -316,7 +318,7 @@ final class AppModel: ObservableObject {
     }
 
     func dismissBreakWindow() {
-        windowCoordinator.hideBreakOverlay()
+        windowCoordinator.hideBreakOverlay(completion: {})
     }
 
     func dismissStarterSetupWithDefaults() {
@@ -488,7 +490,19 @@ final class AppModel: ObservableObject {
 
         if windowCoordinator.isBreakOverlayVisible {
             logger.debug("Hiding break overlay because there is no active break")
-            windowCoordinator.hideBreakOverlay()
+            if shouldStartWorkIntervalAfterOverlayDismissal {
+                shouldStartWorkIntervalAfterOverlayDismissal = false
+                windowCoordinator.hideBreakOverlay { [weak self] in
+                    DispatchQueue.main.async {
+                        guard let self else { return }
+                        let now = Date()
+                        let snapshot = self.scheduler.startWorkIntervalAfterDismissal(at: now)
+                        self.apply(snapshot: snapshot, now: now, idleSeconds: self.activityMonitor.idleSeconds)
+                    }
+                }
+            } else {
+                windowCoordinator.hideBreakOverlay(completion: {})
+            }
         }
     }
 

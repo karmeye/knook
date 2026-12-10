@@ -16,8 +16,8 @@ final class BreakOverlayWindowController {
         if isDismissing, let window {
             OverlayWindowHelper.cancelAnimations(on: window)
             window.orderOut(nil)
-            isDismissing = false
         }
+        isDismissing = false
         let window = window ?? OverlayWindowHelper.makeFullscreenWindow()
         self.window = window
         OverlayWindowHelper.presentOverlay(
@@ -28,12 +28,21 @@ final class BreakOverlayWindowController {
         )
     }
 
-    func hide() {
-        guard let window else { return }
+    func hide(completion: @escaping @MainActor () -> Void = {}) {
+        guard let window else {
+            completion()
+            return
+        }
+        guard !isDismissing else { return }
         isDismissing = true
+        window.ignoresMouseEvents = true
+        window.makeFirstResponder(nil)
+        window.resignKey()
         OverlayWindowHelper.dismissOverlay(window) { [weak self] in
             guard let self, self.window === window else { return }
+            window.contentView = nil
             self.window = nil
+            completion()
         }
     }
 
