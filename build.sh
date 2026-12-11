@@ -151,7 +151,7 @@ if [[ "${install_app}" -eq 1 ]]; then
     info_plist="${app_bundle}/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable knook" "${info_plist}"
     /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier io.github.karmeye.knook" "${info_plist}"
-    /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 0.2.0" "${info_plist}"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 0.3.0" "${info_plist}"
     /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 1" "${info_plist}"
 
     install_path="/Applications/Knook.app"

@@ -2,7 +2,7 @@ import Core
 import SwiftUI
 
 enum AppVersion {
-    static let current: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.9"
+    static let current: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"
 }
 
 enum SettingsTab: String, CaseIterable, Identifiable {
@@ -91,7 +91,6 @@ struct SettingsView: View {
 
                 Text("v\(AppVersion.current)")
                     .font(.caption2)
-                    .foregroundStyle(.quaternary)
                     .padding(.bottom, 12)
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 180, max: 200)
