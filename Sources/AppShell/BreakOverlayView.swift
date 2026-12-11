@@ -15,6 +15,7 @@ struct BreakOverlayView: View {
     @State private var contentVisible = false
     @State private var dismissalStarted = false
     @State private var note = ""
+    @State private var lastNoteEdit = Date.distantPast
     @FocusState private var focusedElement: OverlayFocus?
 
     private var remainingText: String {
@@ -34,6 +35,27 @@ struct BreakOverlayView: View {
     private var shouldShowNote: Bool {
         model.settings.breakSettings.manualBreakDismissal
             && session.scheduledEnd.timeIntervalSince(session.startedAt) >= 60
+    }
+
+    private static let noteIdleThreshold: TimeInterval = 2
+
+    private var noteIsBeingEdited: Bool {
+        Date().timeIntervalSince(lastNoteEdit) < Self.noteIdleThreshold
+    }
+
+    private func focusDefaultElement() {
+        if isOver {
+            if focusedElement == .note, noteIsBeingEdited { return }
+            focusedElement = .dismiss
+        } else if shouldShowNote {
+            focusedElement = .note
+        }
+    }
+
+    private func performDismissal() {
+        guard !dismissalStarted else { return }
+        dismissalStarted = true
+        model.dismissBreak()
     }
 
     private var focusOrder: [OverlayFocus] {
@@ -151,8 +173,7 @@ struct BreakOverlayView: View {
                 HStack(spacing: 14) {
                     if isOver {
                         overlayButton("Dismiss", focus: .dismiss, filled: true) {
-                            dismissalStarted = true
-                            model.dismissBreak()
+                            performDismissal()
                         }
                     } else {
                         if model.settings.breakSettings.allowEarlyEnd {
@@ -186,16 +207,15 @@ struct BreakOverlayView: View {
             }
             DispatchQueue.main.async {
                 guard NSApp.isActive, NSApp.keyWindow?.level == .screenSaver else { return }
-                if shouldShowNote {
-                    focusedElement = .note
-                } else if isOver {
-                    focusedElement = .dismiss
-                }
+                focusDefaultElement()
             }
         }
+        .onChange(of: note) { _ in
+            lastNoteEdit = Date()
+        }
         .onChange(of: isOver) { newValue in
-            guard newValue, focusedElement != .note else { return }
-            focusedElement = .dismiss
+            guard newValue else { return }
+            focusDefaultElement()
         }
         .onReceive(NotificationCenter.default.publisher(for: .overlayWindowDidBecomeKey)) { notification in
             guard let window = notification.object as? NSWindow,
@@ -203,11 +223,11 @@ struct BreakOverlayView: View {
             else {
                 return
             }
-            if shouldShowNote {
-                focusedElement = .note
-            } else if isOver {
-                focusedElement = .dismiss
-            }
+            focusDefaultElement()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+            guard isOver else { return }
+            performDismissal()
         }
     }
 }
