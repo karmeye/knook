@@ -32,11 +32,12 @@ final class AppModel: ObservableObject {
     let activityLogStore: ActivityLogStore
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "knook", category: "Timer")
 
-    private var timerCancellable: AnyCancellable?
+    private var tickTimer: (any DispatchSourceTimer)?
     private var wakeObserver: NSObjectProtocol?
     private var screenAwayEventObserver: ScreenAwayEventObserver?
     private var hasHandledInitialAppLaunch = false
     private var lastTickDate: Date?
+    private var lastIdleSeconds: TimeInterval = 0
     private var wellnessTimerPausedForBreakOverlay = false
     private(set) var latestState: AppState
     private var isStatusItemVisible = true
@@ -163,6 +164,8 @@ final class AppModel: ObservableObject {
     }
 
     func tick(now: Date = Date()) {
+        defer { scheduleNextTick() }
+
         guard launchPhase == .ready else {
             let state = Self.setupState(now: now)
             latestState = state
@@ -182,6 +185,7 @@ final class AppModel: ObservableObject {
         }
 
         let idleSeconds = activityMonitor.idleSeconds
+        lastIdleSeconds = idleSeconds
 
         if idleSeconds < settings.scheduleSettings.idleResetThreshold {
             activityLogStore.recordActivity(at: now)
@@ -356,15 +360,57 @@ final class AppModel: ObservableObject {
         if snapshot.breakJustEnded, let kind = snapshot.completedBreakKind {
             breakStats = breakStatsStore.recordBreak(kind: kind, on: now)
         }
+
+        // apply() is also reached from saveSettings() and dismissal handling, which bypass tick().
+        // Reschedule here so the next wakeup always uses the latest break and idle deadlines.
+        scheduleNextTick()
     }
 
     private func startTimer() {
-        timerCancellable = Timer.publish(every: 1, on: .main, in: .common)
-            .autoconnect()
-            .sink { [weak self] _ in
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        timer.setEventHandler { [weak self] in
+            MainActor.assumeIsolated {
                 self?.tick(now: Date())
             }
+        }
+        timer.activate()
+        tickTimer = timer
+        scheduleNextTick()
     }
+
+    private func scheduleNextTick() {
+        guard let tickTimer else { return }
+        let timing = nextTickTiming()
+        tickTimer.schedule(
+            deadline: .now() + timing.interval,
+            leeway: timing.leeway
+        )
+    }
+
+    private func nextTickTiming() -> (interval: TimeInterval, leeway: DispatchTimeInterval) {
+        if shouldPublishAppState {
+            return (1, .milliseconds(100))
+        }
+
+        let now = Date()
+        var interval = Self.maximumHiddenTickInterval
+
+        if let nextBreakDate = latestState.nextBreakDate {
+            interval = min(interval, max(nextBreakDate.timeIntervalSince(now), 1))
+        }
+        if let activeBreak = latestState.activeBreak {
+            interval = min(interval, max(activeBreak.scheduledEnd.timeIntervalSince(now), 1))
+        }
+        let idleThreshold = settings.scheduleSettings.idleResetThreshold
+        if lastIdleSeconds < idleThreshold {
+            interval = min(interval, max(idleThreshold - lastIdleSeconds, 1))
+        }
+
+        let leewaySeconds = min(1, interval * 0.1)
+        return (interval, .milliseconds(Int(leewaySeconds * 1000)))
+    }
+
+    private static let maximumHiddenTickInterval: TimeInterval = 60
 
     func setStatusItemVisible(_ isVisible: Bool) {
         guard isStatusItemVisible != isVisible else { return }
@@ -372,6 +418,7 @@ final class AppModel: ObservableObject {
         if isVisible {
             publishCurrentState()
         }
+        scheduleNextTick()
     }
 
     func setPopoverVisible(_ isVisible: Bool) {
@@ -380,6 +427,7 @@ final class AppModel: ObservableObject {
         if isVisible {
             publishCurrentState()
         }
+        scheduleNextTick()
     }
 
     private var shouldPublishAppState: Bool {
