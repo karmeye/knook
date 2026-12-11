@@ -18,7 +18,19 @@ final class WellnessPanelController {
         let hostingController = NSHostingController(rootView: WellnessPanelView(event: event) { [weak self] in
             self?.hide()
         })
-        panel.contentView = hostingController.view
+        hostingController.sizingOptions = []
+
+        let contentView = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 100))
+        let hostedView = hostingController.view
+        hostedView.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(hostedView)
+        NSLayoutConstraint.activate([
+            hostedView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            hostedView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            hostedView.topAnchor.constraint(equalTo: contentView.topAnchor),
+            hostedView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+        ])
+        panel.contentView = contentView
         let fittedSize = hostingController.sizeThatFits(in: CGSize(width: 340, height: CGFloat.greatestFiniteMagnitude))
         panel.setContentSize(NSSize(width: 340, height: ceil(fittedSize.height) + 2))
         self.hostingController = hostingController
@@ -79,19 +91,16 @@ private struct WellnessPanelView: View {
             HStack(alignment: .firstTextBaseline) {
                 Label(event.title, systemImage: event.kind == .posture ? "figure.seated.side" : "eye")
                     .font(.title2)
-                    .lineLimit(1)
                 Spacer(minLength: 8)
                 TimelineView(.everyMinute) { context in
                     Text(context.date, format: .dateTime.hour().minute())
                         .font(.title3.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
-                .fixedSize()
             }
             Text(event.body)
                 .font(.body)
                 .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
