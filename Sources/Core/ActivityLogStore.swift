@@ -5,6 +5,7 @@ public final class ActivityLogStore {
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
     private let minimumSamples: Int
+    private var lastRecordedKey: String?
 
     public init(fileURL: URL = ActivityLogStore.defaultFileURL, minimumSamples: Int = 5) {
         self.fileURL = fileURL
@@ -33,10 +34,13 @@ public final class ActivityLogStore {
     }
 
     public func recordActivity(at date: Date, calendar: Calendar = .current) {
-        var log = load()
         let weekday = calendar.component(.weekday, from: date)
         let hour = calendar.component(.hour, from: date)
         let todayKey = BreakStatsData.dateKey(for: date)
+        let recordKey = "\(todayKey)-\(weekday)-\(hour)"
+        guard recordKey != lastRecordedKey else { return }
+
+        var log = load()
 
         let isNewDay = log.lastRecordedDate != todayKey
 
@@ -55,6 +59,7 @@ public final class ActivityLogStore {
 
         log.lastRecordedDate = todayKey
         save(log)
+        lastRecordedKey = recordKey
     }
 
     public func suggestedOfficeHours() -> [OfficeHoursRule] {

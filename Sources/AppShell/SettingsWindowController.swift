@@ -37,6 +37,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         MainActor.assumeIsolated {
             removeCommandWMonitor()
             revertToAccessory()
+            window = nil
         }
     }
 

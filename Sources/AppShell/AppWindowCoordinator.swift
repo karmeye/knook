@@ -31,7 +31,7 @@ final class AppWindowCoordinator: WindowCoordinator {
             break
         case let .wellnessReminder(kind):
             guard !onboardingFlowController.isVisible,
-                  model?.appState.activeBreak == nil,
+                  model?.latestState.activeBreak == nil,
                   let event = model?.pendingWellnessEvent,
                   event.kind == kind
             else { return }

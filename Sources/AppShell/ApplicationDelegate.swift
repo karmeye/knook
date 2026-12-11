@@ -3,7 +3,7 @@ import AppKit
 import SwiftUI
 
 @MainActor
-final class ApplicationDelegate: NSObject, NSApplicationDelegate {
+final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     let model: AppModel
 
     private var statusItem: NSStatusItem!
@@ -55,10 +55,13 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
                 queue: .main
             ) { [weak self] _ in
                 Task { @MainActor [weak self] in
-                    self?.renderLatestMenuBarContent()
+                    guard let self else { return }
+                    self.model.setStatusItemVisible(self.isStatusItemVisible)
+                    self.renderLatestMenuBarContent()
                 }
             }
         }
+        model.setStatusItemVisible(isStatusItemVisible)
 
         model.$appState
             .combineLatest(model.$launchPhase)
@@ -90,6 +93,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
         let pop = NSPopover()
         pop.behavior = .applicationDefined
         pop.animates = false
+        pop.delegate = self
         pop.contentViewController = NSHostingController(
             rootView: PopoverContentView(
                 model: model,
@@ -108,15 +112,26 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
         popover.contentViewController?.view.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
+        model.setPopoverVisible(true)
         installEventMonitor()
     }
 
     private func closePopover() {
-        guard let popover, popover.isShown else { return }
-        popover.performClose(nil)
+        guard let popover else {
+            model.setPopoverVisible(false)
+            return
+        }
+        if popover.isShown {
+            popover.performClose(nil)
+        }
+        model.setPopoverVisible(false)
         lastCloseDate = Date()
         removeEventMonitor()
         self.popover = nil
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        model.setPopoverVisible(false)
     }
 
     private func installEventMonitor() {

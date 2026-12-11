@@ -38,6 +38,9 @@ final class AppModel: ObservableObject {
     private var hasHandledInitialAppLaunch = false
     private var lastTickDate: Date?
     private var wellnessTimerPausedForBreakOverlay = false
+    private(set) var latestState: AppState
+    private var isStatusItemVisible = true
+    private var isPopoverVisible = false
 
     private lazy var settingsWindowController = SettingsWindowController()
     private lazy var onboardingFlowWindowController = OnboardingFlowWindowController()
@@ -113,9 +116,11 @@ final class AppModel: ObservableObject {
         ))
 
         let now = Date()
-        self.appState = requiresStarterSetup
+        let initialState = requiresStarterSetup
             ? Self.setupState(now: now)
             : scheduler.currentState(now: now)
+        self.appState = initialState
+        self.latestState = initialState
 
         if observesSystemEvents {
             self.screenAwayEventObserver = ScreenAwayEventObserver(
@@ -159,7 +164,9 @@ final class AppModel: ObservableObject {
 
     func tick(now: Date = Date()) {
         guard launchPhase == .ready else {
-            appState = Self.setupState(now: now)
+            let state = Self.setupState(now: now)
+            latestState = state
+            appState = state
             pendingWellnessEvent = nil
             windowCoordinator.hideAllTransientWindows()
             return
@@ -182,7 +189,7 @@ final class AppModel: ObservableObject {
 
         let snapshot = scheduler.advance(to: now, idleSeconds: idleSeconds)
         apply(snapshot: snapshot, now: now, idleSeconds: idleSeconds)
-        processWellnessReminders(now: now, idleSeconds: idleSeconds)
+        processWellnessReminders(now: now, idleSeconds: idleSeconds, state: snapshot.state)
     }
 
     func finishOnboardingFlow(preset: OnboardingPreset) {
@@ -257,7 +264,7 @@ final class AppModel: ObservableObject {
         guard launchPhase == .ready else { return }
         let now = Date()
         let snapshot: BreakScheduler.Snapshot
-        if appState.isPaused {
+        if latestState.isPaused {
             snapshot = scheduler.resume(now: now)
         } else {
             snapshot = scheduler.pause(reason: "Paused manually", now: now)
@@ -329,10 +336,12 @@ final class AppModel: ObservableObject {
     }
 
     private func apply(snapshot: BreakScheduler.Snapshot, now: Date, idleSeconds: TimeInterval) {
-        appState = snapshot.state
+        let state = snapshot.state
+        latestState = state
         logTimerState(snapshot: snapshot, now: now, idleSeconds: idleSeconds)
-        reconcileTimerWindows()
+        reconcileTimerWindows(state: state)
         syncWellnessTimerWithBreakOverlay(now: now)
+        publishAppStateIfNeeded(state)
 
         if snapshot.breakJustStarted, let breakSession = snapshot.state.activeBreak {
             playSound(for: settings.breakSettings.selectedSound)
@@ -355,6 +364,43 @@ final class AppModel: ObservableObject {
             .sink { [weak self] _ in
                 self?.tick(now: Date())
             }
+    }
+
+    func setStatusItemVisible(_ isVisible: Bool) {
+        guard isStatusItemVisible != isVisible else { return }
+        isStatusItemVisible = isVisible
+        if isVisible {
+            publishCurrentState()
+        }
+    }
+
+    func setPopoverVisible(_ isVisible: Bool) {
+        guard isPopoverVisible != isVisible else { return }
+        isPopoverVisible = isVisible
+        if isVisible {
+            publishCurrentState()
+        }
+    }
+
+    private var shouldPublishAppState: Bool {
+        launchPhase != .ready
+            || isStatusItemVisible
+            || isPopoverVisible
+            || windowCoordinator.isBreakOverlayVisible
+    }
+
+    private func publishAppStateIfNeeded(_ state: AppState) {
+        guard shouldPublishAppState else { return }
+        appState = state
+    }
+
+    private func publishCurrentState() {
+        let now = Date()
+        let state = launchPhase == .ready
+            ? scheduler.currentState(now: now)
+            : Self.setupState(now: now)
+        latestState = state
+        appState = state
     }
 
     private func bindSystemEvents() {
@@ -416,7 +462,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func processWellnessReminders(now: Date, idleSeconds: TimeInterval) {
+    private func processWellnessReminders(now: Date, idleSeconds: TimeInterval, state: AppState) {
         syncWellnessTimerWithBreakOverlay(now: now)
         guard !windowCoordinator.isBreakOverlayVisible else { return }
 
@@ -424,8 +470,8 @@ final class AppModel: ObservableObject {
            windowCoordinator.isVisible(.wellnessReminder(existing.kind)) {
             let context = WellnessContext(
                 isOnboardingComplete: onboardingState.hasCompletedStarterSetup,
-                isPaused: appState.isPaused,
-                activeBreak: appState.activeBreak,
+                isPaused: state.isPaused,
+                activeBreak: state.activeBreak,
                 idleSeconds: idleSeconds,
                 isWithinOfficeHours: settings.scheduleSettings.isWithinOfficeHours(now),
                 now: now
@@ -446,15 +492,15 @@ final class AppModel: ObservableObject {
 
         let context = WellnessContext(
             isOnboardingComplete: onboardingState.hasCompletedStarterSetup,
-            isPaused: appState.isPaused,
-            activeBreak: appState.activeBreak,
+            isPaused: state.isPaused,
+            activeBreak: state.activeBreak,
             idleSeconds: idleSeconds,
             isWithinOfficeHours: settings.scheduleSettings.isWithinOfficeHours(now),
             now: now
         )
 
         guard let event = wellnessReminderEngine.advance(context: context).first else {
-            if appState.activeBreak != nil {
+            if state.activeBreak != nil {
                 if let existingEvent = pendingWellnessEvent {
                     windowCoordinator.hide(.wellnessReminder(existingEvent.kind))
                 }
@@ -482,8 +528,8 @@ final class AppModel: ObservableObject {
         wellnessReminderEngine.reset(at: now)
     }
 
-    private func reconcileTimerWindows() {
-        if let activeBreak = appState.activeBreak {
+    private func reconcileTimerWindows(state: AppState) {
+        if let activeBreak = state.activeBreak {
             if !windowCoordinator.isBreakOverlayVisible || windowCoordinator.currentBreakOverlaySessionID != activeBreak.id {
                 logger.debug("Showing break overlay session=\(activeBreak.id.uuidString, privacy: .public)")
                 windowCoordinator.showBreakOverlay(session: activeBreak)
