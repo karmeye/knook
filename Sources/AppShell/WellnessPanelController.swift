@@ -6,6 +6,7 @@ import SwiftUI
 final class WellnessPanelController {
     private var panel: NSPanel?
     private var dismissTask: Task<Void, Never>?
+    private var hostingController: NSHostingController<WellnessPanelView>?
 
     func show(event: WellnessReminderEvent) {
         guard !isVisible else { return }
@@ -14,17 +15,22 @@ final class WellnessPanelController {
         dismissTask = nil
 
         let panel = panel ?? makePanel()
+        let hostingController = NSHostingController(rootView: WellnessPanelView(event: event) { [weak self] in
+            self?.hide()
+        })
+        panel.contentView = hostingController.view
+        let fittedSize = hostingController.sizeThatFits(in: CGSize(width: 340, height: CGFloat.greatestFiniteMagnitude))
+        panel.setContentSize(NSSize(width: 340, height: ceil(fittedSize.height) + 2))
+        self.hostingController = hostingController
+        self.panel = panel
+
         let screen = activeScreen.visibleFrame
         let margin: CGFloat = 20
         panel.setFrameOrigin(NSPoint(
             x: screen.maxX - panel.frame.width - margin,
             y: screen.maxY - panel.frame.height - margin
         ))
-        panel.contentView = NSHostingView(rootView: WellnessPanelView(event: event) { [weak self] in
-            self?.hide()
-        })
         panel.orderFrontRegardless()
-        self.panel = panel
 
         if let seconds = event.panelDuration.seconds {
             dismissTask = Task { @MainActor [weak self] in
@@ -50,7 +56,7 @@ final class WellnessPanelController {
 
     private func makePanel() -> NSPanel {
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 300, height: 150),
+            contentRect: NSRect(x: 0, y: 0, width: 340, height: 100),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -70,14 +76,25 @@ private struct WellnessPanelView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label(event.title, systemImage: event.kind == .posture ? "figure.seated.side" : "eye")
-                .font(.headline)
+            HStack(alignment: .firstTextBaseline) {
+                Label(event.title, systemImage: event.kind == .posture ? "figure.seated.side" : "eye")
+                    .font(.title2)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                TimelineView(.everyMinute) { context in
+                    Text(context.date, format: .dateTime.hour().minute())
+                        .font(.title3.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                .fixedSize()
+            }
             Text(event.body)
-                .font(.callout)
+                .font(.body)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(18)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .padding(8)
         .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))

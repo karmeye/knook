@@ -170,6 +170,14 @@ struct BreakOverlayView: View {
             }
             .offset(y: contentVisible ? 0 : 20)
             .opacity(contentVisible ? 1 : 0)
+
+            TimelineView(.everyMinute) { context in
+                Text(context.date, format: .dateTime.hour().minute())
+                    .font(.system(size: 17, weight: .medium).monospacedDigit())
+                    .foregroundStyle(.white.opacity(0.6))
+            }
+            .padding(28)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         }
         .ignoresSafeArea()
         .onAppear {
