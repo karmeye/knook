@@ -25,12 +25,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    func hide() {
-        removeCommandWMonitor()
-        window?.orderOut(nil)
-        revertToAccessory()
-    }
-
     // MARK: - NSWindowDelegate
 
     nonisolated func windowWillClose(_ notification: Notification) {

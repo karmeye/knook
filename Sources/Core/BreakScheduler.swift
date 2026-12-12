@@ -111,7 +111,7 @@ public final class BreakScheduler: @unchecked Sendable {
         }
 
         if workIntervalPendingAfterDismissal {
-            statusText = "Break dismissed"
+            statusText = ""
             return snapshot(now: now, breakJustStarted: false, breakJustEnded: false)
         }
 
@@ -149,7 +149,7 @@ public final class BreakScheduler: @unchecked Sendable {
                     return snapshot(now: now, breakJustStarted: false, breakJustEnded: false, breakJustReachedEnd: reachedEnd)
                 }
                 let kind = breakSession.kind
-                completeActiveBreak(at: now, deferWorkInterval: true)
+                completeActiveBreak(at: now)
                 return snapshot(now: now, breakJustStarted: false, breakJustEnded: true, breakJustReachedEnd: reachedEnd, completedBreakKind: kind)
             }
 
@@ -228,7 +228,7 @@ public final class BreakScheduler: @unchecked Sendable {
         }
 
         let kind = breakSession.kind
-        completeActiveBreak(at: now, deferWorkInterval: true)
+        completeActiveBreak(at: now)
         statusText = "Break ended early"
         return snapshot(now: now, breakJustStarted: false, breakJustEnded: true, completedBreakKind: kind)
     }
@@ -239,7 +239,7 @@ public final class BreakScheduler: @unchecked Sendable {
         }
 
         let kind = breakSession.kind
-        completeActiveBreak(at: now, deferWorkInterval: true)
+        completeActiveBreak(at: now)
         statusText = "Break dismissed"
         return snapshot(now: now, breakJustStarted: false, breakJustEnded: true, completedBreakKind: kind)
     }
@@ -329,7 +329,7 @@ public final class BreakScheduler: @unchecked Sendable {
         statusText = "\(kind.title) started"
     }
 
-    private func completeActiveBreak(at now: Date, deferWorkInterval: Bool = false) {
+    private func completeActiveBreak(at now: Date) {
         guard let activeBreak else { return }
 
         switch activeBreak.kind {
@@ -341,14 +341,9 @@ public final class BreakScheduler: @unchecked Sendable {
 
         self.activeBreak = nil
         postponedUntil = nil
-        if deferWorkInterval {
-            workIntervalPendingAfterDismissal = true
-            nextBreakDate = nil
-            statusText = "Break complete"
-        } else {
-            nextBreakDate = now.addingTimeInterval(settings.breakSettings.workInterval)
-            statusText = "Nice work. Next break in \(settings.breakSettings.workInterval.countdownString)"
-        }
+        workIntervalPendingAfterDismissal = true
+        nextBreakDate = nil
+        statusText = "Break complete"
     }
 
     private var nextBreakKind: BreakKind {

@@ -459,17 +459,16 @@ final class AppModel: ObservableObject {
     private static let maximumHiddenTickInterval: TimeInterval = 60
 
     func setStatusItemVisible(_ isVisible: Bool) {
-        guard isStatusItemVisible != isVisible else { return }
-        isStatusItemVisible = isVisible
-        if isVisible {
-            publishCurrentState()
-        }
-        scheduleNextTick()
+        updateVisibility(isVisible, current: isStatusItemVisible) { [self] in isStatusItemVisible = $0 }
     }
 
     func setPopoverVisible(_ isVisible: Bool) {
-        guard isPopoverVisible != isVisible else { return }
-        isPopoverVisible = isVisible
+        updateVisibility(isVisible, current: isPopoverVisible) { [self] in isPopoverVisible = $0 }
+    }
+
+    private func updateVisibility(_ isVisible: Bool, current: Bool, set: (Bool) -> Void) {
+        guard current != isVisible else { return }
+        set(isVisible)
         if isVisible {
             publishCurrentState()
         }
