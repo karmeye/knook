@@ -89,7 +89,7 @@ private struct WellnessPanelView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Label(event.title, systemImage: event.kind == .posture ? "figure.seated.side" : "eye")
+                Text(event.title)
                     .font(.title2)
                 Spacer(minLength: 8)
                 TimelineView(.everyMinute) { context in
