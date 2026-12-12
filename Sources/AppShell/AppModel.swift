@@ -585,7 +585,16 @@ final class AppModel: ObservableObject {
         guard isBreakOverlayVisible != wellnessTimerPausedForBreakOverlay else { return }
 
         wellnessTimerPausedForBreakOverlay = isBreakOverlayVisible
+        // Appearing resets and stops the timers for the break. Disappearing is
+        // normally handled by handleBreakOverlayDismissalCompleted() at the
+        // moment the window is destroyed; this covers any missed path.
         wellnessReminderEngine.reset(at: now)
+    }
+
+    func handleBreakOverlayDismissalCompleted() {
+        guard wellnessTimerPausedForBreakOverlay else { return }
+        wellnessTimerPausedForBreakOverlay = false
+        wellnessReminderEngine.reset(at: Date())
     }
 
     private func reconcileTimerWindows(state: AppState) {
@@ -611,6 +620,12 @@ final class AppModel: ObservableObject {
             } else {
                 windowCoordinator.hideBreakOverlay(completion: {})
             }
+        } else if scheduler.isWorkIntervalPendingAfterDismissal {
+            // The overlay was never shown, so no dismissal completion will
+            // arrive. Start the work interval now instead of leaving it pending.
+            let now = Date()
+            let snapshot = scheduler.startWorkIntervalAfterDismissal(at: now)
+            apply(snapshot: snapshot, now: now, idleSeconds: self.activityMonitor.idleSeconds)
         }
     }
 

@@ -149,7 +149,7 @@ public final class BreakScheduler: @unchecked Sendable {
                     return snapshot(now: now, breakJustStarted: false, breakJustEnded: false, breakJustReachedEnd: reachedEnd)
                 }
                 let kind = breakSession.kind
-                completeActiveBreak(at: now)
+                completeActiveBreak(at: now, deferWorkInterval: true)
                 return snapshot(now: now, breakJustStarted: false, breakJustEnded: true, breakJustReachedEnd: reachedEnd, completedBreakKind: kind)
             }
 
@@ -211,7 +211,8 @@ public final class BreakScheduler: @unchecked Sendable {
                 completedMicroBreaks = 0
             }
             self.activeBreak = nil
-            nextBreakDate = now.addingTimeInterval(settings.breakSettings.workInterval)
+            workIntervalPendingAfterDismissal = true
+            nextBreakDate = nil
             statusText = "Break skipped"
             return snapshot(now: now, breakJustStarted: false, breakJustEnded: true)
         }
@@ -227,7 +228,7 @@ public final class BreakScheduler: @unchecked Sendable {
         }
 
         let kind = breakSession.kind
-        completeActiveBreak(at: now)
+        completeActiveBreak(at: now, deferWorkInterval: true)
         statusText = "Break ended early"
         return snapshot(now: now, breakJustStarted: false, breakJustEnded: true, completedBreakKind: kind)
     }
@@ -343,6 +344,7 @@ public final class BreakScheduler: @unchecked Sendable {
         if deferWorkInterval {
             workIntervalPendingAfterDismissal = true
             nextBreakDate = nil
+            statusText = "Break complete"
         } else {
             nextBreakDate = now.addingTimeInterval(settings.breakSettings.workInterval)
             statusText = "Nice work. Next break in \(settings.breakSettings.workInterval.countdownString)"

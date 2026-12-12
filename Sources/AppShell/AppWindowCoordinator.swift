@@ -69,8 +69,7 @@ final class AppWindowCoordinator: WindowCoordinator {
     func hideAllTransientWindows() {
         wellnessReminderController.hide()
         contextualHintController.hide()
-        breakOverlayController.hide()
-        currentBreakOverlaySessionID = nil
+        hideBreakOverlay()
     }
 
     func isVisible(_ route: WindowRoute) -> Bool {
@@ -101,7 +100,12 @@ final class AppWindowCoordinator: WindowCoordinator {
     }
 
     func hideBreakOverlay(completion: @escaping @MainActor () -> Void) {
-        breakOverlayController.hide(completion: completion)
+        // The controller calls this completion only after the fade-out finished
+        // and the window was ordered out and released.
+        breakOverlayController.hide { [weak self] in
+            self?.model?.handleBreakOverlayDismissalCompleted()
+            completion()
+        }
         currentBreakOverlaySessionID = nil
     }
 
