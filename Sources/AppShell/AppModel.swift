@@ -306,7 +306,6 @@ final class AppModel: ObservableObject {
                 let now = Date()
                 let snapshot = scheduler.updateSettings(settings, now: now)
                 apply(snapshot: snapshot, now: now, idleSeconds: activityMonitor.idleSeconds)
-                wellnessReminderEngine.reset(at: now)
             }
             applySettingsSideEffects()
             settingsError = nil

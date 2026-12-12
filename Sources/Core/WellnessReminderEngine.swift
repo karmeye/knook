@@ -17,8 +17,20 @@ public final class WellnessReminderEngine: @unchecked Sendable {
     }
 
     public func updateSettings(_ settings: WellnessSettings, idleResetThreshold: TimeInterval) {
+        let previous = self.settings
         self.settings = settings
         self.idleResetThreshold = idleResetThreshold
+
+        // Clear only the reminders whose timing changed, so unrelated settings
+        // saves do not restart their countdowns. A cleared state is rescheduled
+        // from the next advance() call.
+        for kind in WellnessReminderKind.allCases {
+            let oldConfig = Self.config(for: kind, in: previous)
+            let newConfig = config(for: kind)
+            if oldConfig.isEnabled != newConfig.isEnabled || oldConfig.interval != newConfig.interval {
+                states[kind] = ReminderState()
+            }
+        }
     }
 
     public func advance(context: WellnessContext) -> [WellnessReminderEvent] {
@@ -84,6 +96,10 @@ public final class WellnessReminderEngine: @unchecked Sendable {
     }
 
     private func config(for kind: WellnessReminderKind) -> WellnessReminderConfig {
+        Self.config(for: kind, in: settings)
+    }
+
+    private static func config(for kind: WellnessReminderKind, in settings: WellnessSettings) -> WellnessReminderConfig {
         switch kind {
         case .posture:
             settings.posture
