@@ -9,17 +9,28 @@ public final class WellnessReminderEngine: @unchecked Sendable {
     private var settings: WellnessSettings
     private var states: [WellnessReminderKind: ReminderState]
     private var idleResetThreshold: TimeInterval
+    private var idleResetEnabled: Bool
 
-    public init(settings: WellnessSettings, idleResetThreshold: TimeInterval = 5 * 60) {
+    public init(
+        settings: WellnessSettings,
+        idleResetThreshold: TimeInterval = 5 * 60,
+        idleResetEnabled: Bool = false
+    ) {
         self.settings = settings
         self.idleResetThreshold = idleResetThreshold
+        self.idleResetEnabled = idleResetEnabled
         self.states = Dictionary(uniqueKeysWithValues: WellnessReminderKind.allCases.map { ($0, ReminderState()) })
     }
 
-    public func updateSettings(_ settings: WellnessSettings, idleResetThreshold: TimeInterval) {
+    public func updateSettings(
+        _ settings: WellnessSettings,
+        idleResetThreshold: TimeInterval,
+        idleResetEnabled: Bool
+    ) {
         let previous = self.settings
         self.settings = settings
         self.idleResetThreshold = idleResetThreshold
+        self.idleResetEnabled = idleResetEnabled
 
         // Clear only the reminders whose timing changed, so unrelated settings
         // saves do not restart their countdowns. A cleared state is rescheduled
@@ -46,7 +57,7 @@ public final class WellnessReminderEngine: @unchecked Sendable {
             return []
         }
 
-        if context.idleSeconds >= idleResetThreshold {
+        if idleResetEnabled, context.idleSeconds >= idleResetThreshold {
             reset(at: context.now)
             return []
         }

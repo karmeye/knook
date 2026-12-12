@@ -125,7 +125,9 @@ public final class BreakScheduler: @unchecked Sendable {
             restoreAutomaticPause(at: now)
         }
 
-        if activeBreak == nil, idleSeconds >= settings.scheduleSettings.idleResetThreshold {
+        if activeBreak == nil,
+           settings.scheduleSettings.idleResetEnabled,
+           idleSeconds >= settings.scheduleSettings.idleResetThreshold {
             if !idleResetApplied {
                 nextBreakDate = now.addingTimeInterval(settings.breakSettings.workInterval)
                 postponedUntil = nil

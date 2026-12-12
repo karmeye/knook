@@ -92,7 +92,8 @@ final class AppModel: ObservableObject {
                 loadedSettings.wellnessSettings,
                 intervalOverride: launchConfiguration.wellnessIntervalOverride
             ),
-            idleResetThreshold: loadedSettings.scheduleSettings.idleResetThreshold
+            idleResetThreshold: loadedSettings.scheduleSettings.idleResetThreshold,
+            idleResetEnabled: loadedSettings.scheduleSettings.idleResetEnabled
         )
         self.settings = loadedSettings
         self.onboardingState = loadedSettings.onboardingState
@@ -223,7 +224,8 @@ final class AppModel: ObservableObject {
                 settings.wellnessSettings,
                 intervalOverride: wellnessIntervalOverride
             ),
-            idleResetThreshold: settings.scheduleSettings.idleResetThreshold
+            idleResetThreshold: settings.scheduleSettings.idleResetThreshold,
+            idleResetEnabled: settings.scheduleSettings.idleResetEnabled
         )
         configurePauseProviders()
         wellnessReminderEngine.reset(at: now)
@@ -299,7 +301,8 @@ final class AppModel: ObservableObject {
                     settings.wellnessSettings,
                     intervalOverride: wellnessIntervalOverride
                 ),
-                idleResetThreshold: settings.scheduleSettings.idleResetThreshold
+                idleResetThreshold: settings.scheduleSettings.idleResetThreshold,
+                idleResetEnabled: settings.scheduleSettings.idleResetEnabled
             )
             configurePauseProviders()
             if launchPhase == .ready {

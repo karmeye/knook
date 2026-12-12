@@ -164,18 +164,27 @@ private struct GeneralSettingsPane: View {
             }
 
             Section {
+                Toggle("Reset timers after idle time", isOn: Binding(
+                    get: { model.settings.scheduleSettings.idleResetEnabled },
+                    set: { newValue in
+                        model.settings.scheduleSettings.idleResetEnabled = newValue
+                        model.saveSettings()
+                    }
+                ))
+
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text("Idle reset threshold")
                         Spacer()
-                        Text("\(Int(idleMinutes.wrappedValue)) min")
+                        Text(model.settings.scheduleSettings.idleResetEnabled ? "\(Int(idleMinutes.wrappedValue)) min" : "Off")
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
                     }
                     Slider(value: idleMinutes, in: 1...15, step: 1)
+                        .disabled(!model.settings.scheduleSettings.idleResetEnabled)
                 }
             } footer: {
-                settingsFooter("Reset the break timer after this much idle time.")
+                settingsFooter("Reset the break and wellness timers after this much idle time. Idle time measures the time since the last keyboard, mouse, or trackpad input. It cannot tell whether you are looking at the screen. Reading or watching video without using them still counts as idle.")
             }
         }
         .formStyle(.grouped)
