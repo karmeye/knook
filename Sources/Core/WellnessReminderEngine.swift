@@ -10,6 +10,8 @@ public final class WellnessReminderEngine: @unchecked Sendable {
     private var states: [WellnessReminderKind: ReminderState]
     private var idleResetThreshold: TimeInterval
     private var idleResetEnabled: Bool
+    private var frozenRemaining: [WellnessReminderKind: TimeInterval] = [:]
+    private var wasPaused = false
 
     public init(
         settings: WellnessSettings,
@@ -40,6 +42,7 @@ public final class WellnessReminderEngine: @unchecked Sendable {
             let newConfig = config(for: kind)
             if oldConfig.isEnabled != newConfig.isEnabled || oldConfig.interval != newConfig.interval {
                 states[kind] = ReminderState()
+                frozenRemaining.removeValue(forKey: kind)
             }
         }
     }
@@ -48,6 +51,15 @@ public final class WellnessReminderEngine: @unchecked Sendable {
         guard context.isOnboardingComplete else {
             reset(at: context.now)
             return []
+        }
+
+        if context.isPaused != wasPaused {
+            if context.isPaused {
+                freeze(at: context.now)
+            } else {
+                restore(at: context.now)
+            }
+            wasPaused = context.isPaused
         }
 
         guard context.activeBreak == nil,
@@ -104,6 +116,36 @@ public final class WellnessReminderEngine: @unchecked Sendable {
                 lastDeliveredAt: nil
             )
         }
+        frozenRemaining.removeAll()
+        wasPaused = false
+    }
+
+    private func freeze(at date: Date) {
+        frozenRemaining = Dictionary(uniqueKeysWithValues: WellnessReminderKind.allCases.map { kind in
+            let config = config(for: kind)
+            let due = states[kind]?.nextDueDate ?? date.addingTimeInterval(config.interval)
+            return (kind, max(due.timeIntervalSince(date), 0))
+        })
+    }
+
+    private func restore(at date: Date) {
+        for (kind, remaining) in frozenRemaining {
+            states[kind] = ReminderState(
+                nextDueDate: date.addingTimeInterval(remaining),
+                lastDeliveredAt: states[kind]?.lastDeliveredAt
+            )
+        }
+        frozenRemaining.removeAll()
+    }
+
+    /// Earliest due date among enabled reminders, mirroring how advance()
+    /// schedules a reminder whose state has not been set yet.
+    public func nextDueDate(at now: Date) -> Date? {
+        WellnessReminderKind.allCases.compactMap { kind -> Date? in
+            let config = config(for: kind)
+            guard config.isEnabled else { return nil }
+            return states[kind]?.nextDueDate ?? now.addingTimeInterval(config.interval)
+        }.min()
     }
 
     private func config(for kind: WellnessReminderKind) -> WellnessReminderConfig {
