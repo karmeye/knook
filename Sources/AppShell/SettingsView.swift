@@ -176,15 +176,14 @@ private struct GeneralSettingsPane: View {
                     HStack {
                         Text("Idle reset threshold")
                         Spacer()
-                        Text(model.settings.scheduleSettings.idleResetEnabled ? "\(Int(idleMinutes.wrappedValue)) min" : "Off")
+                        Text("\(Int(idleMinutes.wrappedValue)) min")
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
                     }
                     Slider(value: idleMinutes, in: 1...15, step: 1)
-                        .disabled(!model.settings.scheduleSettings.idleResetEnabled)
                 }
             } footer: {
-                settingsFooter("Reset the break and wellness timers after this much idle time. Idle time measures the time since the last keyboard, mouse, or trackpad input. It cannot tell whether you are looking at the screen. Reading or watching video without using them still counts as idle.")
+                settingsFooter("Reset the break and wellness timers after this much idle time, and set the idle time used to learn your work hours. Idle time measures the time since the last keyboard, mouse, or trackpad input. It cannot tell whether you are looking at the screen. Reading or watching video without using them still counts as idle.")
             }
         }
         .formStyle(.grouped)
@@ -439,6 +438,14 @@ private struct ScheduleSettingsPane: View {
     var body: some View {
         Form {
             Section {
+                Toggle("Learn my work hours", isOn: Binding(
+                    get: { model.settings.scheduleSettings.workHoursLearningEnabled },
+                    set: { newValue in
+                        model.settings.scheduleSettings.workHoursLearningEnabled = newValue
+                        model.saveSettings()
+                    }
+                ))
+
                 if hasOfficeHours {
                     ForEach(model.settings.scheduleSettings.officeHours) { rule in
                         HStack {
@@ -459,14 +466,17 @@ private struct ScheduleSettingsPane: View {
                     Button("Apply suggested hours") {
                         model.applySuggestedOfficeHours()
                     }
-                } else {
+                } else if model.settings.scheduleSettings.workHoursLearningEnabled {
                     Text("knook is learning when you work. Check back in a few days.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("Learning is off.")
                         .foregroundStyle(.secondary)
                 }
             } header: {
                 Text("Office Hours")
             } footer: {
-                settingsFooter("When office hours are set, break reminders only run during those times.")
+                settingsFooter("When office hours are set, break reminders only run during those times. Learning records your active hours so knook can suggest them.")
             }
         }
         .formStyle(.grouped)

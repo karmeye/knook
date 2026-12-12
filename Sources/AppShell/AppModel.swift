@@ -20,7 +20,7 @@ final class AppModel: ObservableObject {
     private let scheduler: BreakScheduler
     private let wellnessReminderEngine: WellnessReminderEngine
     private let settingsStore: SettingsStore
-    private let activityMonitor: any ActivityMonitoring
+    private var activityMonitor: any ActivityMonitoring
     let launchAtLoginController: LaunchAtLoginController
     private let workspaceContextProvider: any WorkspaceContextProviding
     private let fullscreenPauseProvider: FullscreenPauseConditionProvider
@@ -123,6 +123,7 @@ final class AppModel: ObservableObject {
             : scheduler.currentState(now: now)
         self.appState = initialState
         self.latestState = initialState
+        syncActivityMonitorEnabled()
 
         if observesSystemEvents {
             self.screenAwayEventObserver = ScreenAwayEventObserver(
@@ -188,7 +189,8 @@ final class AppModel: ObservableObject {
         let idleSeconds = activityMonitor.idleSeconds
         lastIdleSeconds = idleSeconds
 
-        if idleSeconds < settings.scheduleSettings.idleResetThreshold {
+        if settings.scheduleSettings.workHoursLearningEnabled,
+           idleSeconds < settings.scheduleSettings.idleResetThreshold {
             activityLogStore.recordActivity(at: now)
         }
 
@@ -218,6 +220,7 @@ final class AppModel: ObservableObject {
 
         launchPhase = .ready
         menuBarMode = .active
+        syncActivityMonitorEnabled()
         _ = scheduler.updateSettings(settings, now: now)
         wellnessReminderEngine.updateSettings(
             Self.wellnessSettingsForRuntime(
@@ -292,9 +295,14 @@ final class AppModel: ObservableObject {
         apply(snapshot: snapshot, now: now, idleSeconds: activityMonitor.idleSeconds)
     }
 
+    private func syncActivityMonitorEnabled() {
+        activityMonitor.isEnabled = settings.scheduleSettings.idleResetEnabled
+    }
+
     func saveSettings() {
         do {
             try settingsStore.save(settings)
+            syncActivityMonitorEnabled()
             onboardingState = settings.onboardingState
             wellnessReminderEngine.updateSettings(
                 Self.wellnessSettingsForRuntime(
@@ -403,9 +411,11 @@ final class AppModel: ObservableObject {
         if let activeBreak = latestState.activeBreak {
             interval = min(interval, max(activeBreak.scheduledEnd.timeIntervalSince(now), 1))
         }
-        let idleThreshold = settings.scheduleSettings.idleResetThreshold
-        if lastIdleSeconds < idleThreshold {
-            interval = min(interval, max(idleThreshold - lastIdleSeconds, 1))
+        if settings.scheduleSettings.idleResetEnabled {
+            let idleThreshold = settings.scheduleSettings.idleResetThreshold
+            if lastIdleSeconds < idleThreshold {
+                interval = min(interval, max(idleThreshold - lastIdleSeconds, 1))
+            }
         }
 
         let leewaySeconds = min(1, interval * 0.1)

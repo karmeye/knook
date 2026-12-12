@@ -5,10 +5,6 @@ import XCTest
 
 @MainActor
 final class AppModelTimerTests: XCTestCase {
-    private struct MockActivityMonitor: ActivityMonitoring {
-        var idleSeconds: TimeInterval
-    }
-
     private final class MockWindowCoordinator: WindowCoordinator {
         var onboardingVisible = false
         var showBreakOverlayCalls = 0
@@ -194,7 +190,6 @@ final class AppModelTimerTests: XCTestCase {
 
         return AppModel(
             settingsStore: store,
-            activityMonitor: MockActivityMonitor(idleSeconds: 0),
             windowCoordinator: windowCoordinator,
             launchConfiguration: AppLaunchConfiguration(forceOnboarding: false),
             startsTimer: false,

@@ -137,17 +137,20 @@ public struct BreakSettings: Codable, Hashable, Sendable {
 public struct ScheduleSettings: Codable, Hashable, Sendable {
     public var idleResetThreshold: TimeInterval
     public var idleResetEnabled: Bool
+    public var workHoursLearningEnabled: Bool
     public var officeHours: [OfficeHoursRule]
     public var launchAtLogin: Bool
 
     public init(
         idleResetThreshold: TimeInterval,
         idleResetEnabled: Bool = false,
+        workHoursLearningEnabled: Bool = false,
         officeHours: [OfficeHoursRule],
         launchAtLogin: Bool
     ) {
         self.idleResetThreshold = idleResetThreshold
         self.idleResetEnabled = idleResetEnabled
+        self.workHoursLearningEnabled = workHoursLearningEnabled
         self.officeHours = officeHours
         self.launchAtLogin = launchAtLogin
     }
@@ -155,6 +158,7 @@ public struct ScheduleSettings: Codable, Hashable, Sendable {
     public static let `default` = ScheduleSettings(
         idleResetThreshold: 5 * 60,
         idleResetEnabled: false,
+        workHoursLearningEnabled: false,
         officeHours: [],
         launchAtLogin: true
     )
