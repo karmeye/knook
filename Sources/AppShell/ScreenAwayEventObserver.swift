@@ -1,5 +1,6 @@
 import AppKit
 import Core
+import CoreGraphics
 import Foundation
 
 @MainActor
@@ -13,6 +14,7 @@ final class ScreenAwayEventObserver {
 
     private let center = DistributedNotificationCenter.default()
     private let pauseProvider: ScreenAwayPauseConditionProvider
+    var onAwayChange: (@MainActor (Bool) -> Void)?
     private var observers: [NSObjectProtocol] = []
     private var isScreenSaverActive = false
     private var isScreenLocked = false
@@ -24,6 +26,30 @@ final class ScreenAwayEventObserver {
         observe("com.apple.screensaver.didstop", event: .screenSaverStopped)
         observe("com.apple.screenIsLocked", event: .screenLocked)
         observe("com.apple.screenIsUnlocked", event: .screenUnlocked)
+
+        // Notifications only report future changes. If the screen is already
+        // locked or the saver is already running when Knook starts, sync
+        // that state now.
+        if Self.isScreenCurrentlyLocked {
+            isScreenLocked = true
+            pauseProvider.setAway(true)
+        } else if Self.isScreenSaverRunning {
+            isScreenSaverActive = true
+            pauseProvider.setAway(true)
+        }
+    }
+
+    private static var isScreenCurrentlyLocked: Bool {
+        guard let dict = CGSessionCopyCurrentDictionary() as? [String: Any],
+              let value = dict["CGSSessionScreenIsLocked"] as? NSNumber
+        else { return false }
+        return value.boolValue
+    }
+
+    private static var isScreenSaverRunning: Bool {
+        NSWorkspace.shared.runningApplications.contains {
+            $0.bundleIdentifier == "com.apple.ScreenSaver.Engine"
+        }
     }
 
     isolated deinit {
@@ -55,6 +81,8 @@ final class ScreenAwayEventObserver {
             isScreenLocked = false
         }
 
-        pauseProvider.setAway(isScreenSaverActive || isScreenLocked)
+        let isAway = isScreenSaverActive || isScreenLocked
+        pauseProvider.setAway(isAway)
+        onAwayChange?(isAway)
     }
 }

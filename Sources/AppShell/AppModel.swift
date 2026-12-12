@@ -33,6 +33,8 @@ final class AppModel: ObservableObject {
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "knook", category: "Timer")
 
     private var tickTimer: (any DispatchSourceTimer)?
+    private var wantsTickTimer = false
+    private var isScreenAway = false
     private var wakeObserver: NSObjectProtocol?
     private var screenAwayEventObserver: ScreenAwayEventObserver?
     private var hasHandledInitialAppLaunch = false
@@ -129,6 +131,12 @@ final class AppModel: ObservableObject {
             self.screenAwayEventObserver = ScreenAwayEventObserver(
                 pauseProvider: screenAwayPauseProvider
             )
+            self.screenAwayEventObserver?.onAwayChange = { [weak self] isAway in
+                self?.setScreenAway(isAway)
+            }
+            if screenAwayPauseProvider.isPaused(at: Date()) {
+                setScreenAway(true)
+            }
             self.bindSystemEvents()
         }
         if startsTimer {
@@ -377,6 +385,13 @@ final class AppModel: ObservableObject {
     }
 
     private func startTimer() {
+        wantsTickTimer = true
+        ensureTickTimer()
+        scheduleNextTick()
+    }
+
+    private func ensureTickTimer() {
+        guard tickTimer == nil else { return }
         let timer = DispatchSource.makeTimerSource(queue: .main)
         timer.setEventHandler { [weak self] in
             MainActor.assumeIsolated {
@@ -385,11 +400,30 @@ final class AppModel: ObservableObject {
         }
         timer.activate()
         tickTimer = timer
-        scheduleNextTick()
+    }
+
+    func setScreenAway(_ isAway: Bool) {
+        guard isScreenAway != isAway else { return }
+        isScreenAway = isAway
+        guard wantsTickTimer else { return }
+
+        if isAway {
+            // Tick once so the scheduler enters its away pause while the
+            // provider already reports away, then stop the timer entirely
+            // until return. scheduleNextTick() stays inert while away.
+            lastTickDate = nil
+            tick(now: Date())
+            tickTimer?.cancel()
+            tickTimer = nil
+        } else {
+            lastTickDate = nil
+            ensureTickTimer()
+            tickTimer?.schedule(deadline: .now(), leeway: .milliseconds(100))
+        }
     }
 
     private func scheduleNextTick() {
-        guard let tickTimer else { return }
+        guard !isScreenAway, let tickTimer else { return }
         let timing = nextTickTiming()
         tickTimer.schedule(
             deadline: .now() + timing.interval,
@@ -470,7 +504,8 @@ final class AppModel: ObservableObject {
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
-                self?.tick(now: Date())
+                guard let self, !self.isScreenAway else { return }
+                self.tick(now: Date())
             }
         }
     }
