@@ -71,7 +71,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         let hostingView = NSHostingView(rootView: settingsView)
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 680, height: 460),
+            contentRect: NSRect(x: 0, y: 0, width: 680, height: 660),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -79,7 +79,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         window.title = "knook Settings"
         window.contentView = hostingView
         window.isReleasedWhenClosed = false
-        window.contentMinSize = NSSize(width: 680, height: 460)
+        window.contentMinSize = NSSize(width: 680, height: 660)
         window.delegate = self
         return window
     }

@@ -7,10 +7,10 @@ enum AppVersion {
 
 enum SettingsTab: String, CaseIterable, Identifiable {
     case general = "General"
-    case breaks = "Breaks"
-    case schedule = "Schedule"
     case appearance = "Appearance"
-    case wellness = "Wellness"
+    case breaks = "Break Reminders"
+    case wellness = "Wellness Reminders"
+    case schedule = "Schedule"
 
     var id: String { rawValue }
 
@@ -93,7 +93,7 @@ struct SettingsView: View {
                     .font(.caption2)
                     .padding(.bottom, 12)
             }
-            .navigationSplitViewColumnWidth(min: 180, ideal: 180, max: 200)
+            .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 320)
         } detail: {
             Group {
                 switch selectedTab {
