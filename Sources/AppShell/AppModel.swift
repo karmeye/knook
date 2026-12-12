@@ -445,6 +445,15 @@ final class AppModel: ObservableObject {
         if let activeBreak = latestState.activeBreak {
             interval = min(interval, max(activeBreak.scheduledEnd.timeIntervalSince(now), 1))
         }
+        // Wake for wellness reminders too, but only when advance() could
+        // actually fire one. Otherwise an overdue due date would spin the
+        // timer at 1s while paused, in a break, or outside office hours.
+        if latestState.activeBreak == nil,
+            !latestState.isPaused,
+            settings.scheduleSettings.isWithinOfficeHours(now),
+            let nextWellnessDate = wellnessReminderEngine.nextDueDate(at: now) {
+            interval = min(interval, max(nextWellnessDate.timeIntervalSince(now), 1))
+        }
         if settings.scheduleSettings.idleResetEnabled {
             let idleThreshold = settings.scheduleSettings.idleResetThreshold
             if lastIdleSeconds < idleThreshold {
