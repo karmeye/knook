@@ -23,14 +23,20 @@ public final class ActivityLogStore {
         return decoded
     }
 
-    public func save(_ log: ActivityLogData) {
-        guard let data = try? encoder.encode(log) else { return }
-        try? FileManager.default.createDirectory(
-            at: fileURL.deletingLastPathComponent(),
-            withIntermediateDirectories: true,
-            attributes: nil
-        )
-        try? data.write(to: fileURL, options: .atomic)
+    @discardableResult
+    public func save(_ log: ActivityLogData) -> Bool {
+        do {
+            let data = try encoder.encode(log)
+            try FileManager.default.createDirectory(
+                at: fileURL.deletingLastPathComponent(),
+                withIntermediateDirectories: true,
+                attributes: nil
+            )
+            try data.write(to: fileURL, options: .atomic)
+            return true
+        } catch {
+            return false
+        }
     }
 
     public func recordActivity(at date: Date, calendar: Calendar = .current) {
@@ -58,7 +64,9 @@ public final class ActivityLogStore {
         }
 
         log.lastRecordedDate = todayKey
-        save(log)
+        // Only mark the hour recorded after a successful write, so a failed
+        // write is retried on the next tick instead of being lost for the hour.
+        guard save(log) else { return }
         lastRecordedKey = recordKey
     }
 
