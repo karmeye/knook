@@ -7,7 +7,7 @@ final class AppWindowCoordinator: WindowCoordinator {
     private weak var model: AppModel?
     private let onboardingFlowController: OnboardingFlowWindowController
     private let breakOverlayController: BreakOverlayWindowController
-    private let wellnessReminderController: WellnessPanelController
+    private let panelController: PanelController<StackPanelID>
     private let contextualHintController = ContextualHintController()
     private(set) var currentBreakOverlaySessionID: UUID?
 
@@ -15,12 +15,12 @@ final class AppWindowCoordinator: WindowCoordinator {
         model: AppModel,
         onboardingFlowController: OnboardingFlowWindowController,
         breakOverlayController: BreakOverlayWindowController,
-        wellnessReminderController: WellnessPanelController
+        panelController: PanelController<StackPanelID>
         ) {
         self.model = model
         self.onboardingFlowController = onboardingFlowController
         self.breakOverlayController = breakOverlayController
-        self.wellnessReminderController = wellnessReminderController
+        self.panelController = panelController
     }
 
     func show(_ route: WindowRoute) {
@@ -36,16 +36,37 @@ final class AppWindowCoordinator: WindowCoordinator {
                   event.kind == kind
             else { return }
             contextualHintController.hide()
-            wellnessReminderController.show(event: event)
+            panelController.show(
+                id: .wellness(event.kind),
+                title: event.title,
+                body: event.body,
+                duration: event.panelDuration.seconds,
+                countdownDate: nil
+            )
+        case let .breakHint(breakDate):
+            guard !onboardingFlowController.isVisible,
+                  model?.latestState.activeBreak == nil,
+                  model?.pendingBreakHintDate == breakDate
+            else { return }
+            contextualHintController.hide()
+            panelController.show(
+                id: .breakHint(breakDate),
+                title: "Break starting soon",
+                body: "Finish what you are doing. This app will become unavailable during your break.",
+                duration: 10,
+                countdownDate: breakDate
+            )
         case let .contextualHint(kind):
             guard !onboardingFlowController.isVisible else { return }
             if model?.pendingWellnessEvent != nil {
-                wellnessReminderController.hide()
+                for kind in WellnessReminderKind.allCases {
+                    panelController.hide(id: .wellness(kind))
+                }
             }
             contextualHintController.show(kind: kind)
         case let .breakOverlay(session):
             guard !onboardingFlowController.isVisible else { return }
-            wellnessReminderController.hide()
+            panelController.hideAll()
             contextualHintController.hide()
             breakOverlayController.show(session: session)
         }
@@ -57,8 +78,10 @@ final class AppWindowCoordinator: WindowCoordinator {
             onboardingFlowController.hide()
         case .settings:
             break
-        case .wellnessReminder:
-            wellnessReminderController.hide()
+        case let .wellnessReminder(kind):
+            panelController.hide(id: .wellness(kind))
+        case let .breakHint(breakDate):
+            panelController.hide(id: .breakHint(breakDate))
         case .contextualHint:
             contextualHintController.hide()
         case .breakOverlay:
@@ -67,7 +90,7 @@ final class AppWindowCoordinator: WindowCoordinator {
     }
 
     func hideAllTransientWindows() {
-        wellnessReminderController.hide()
+        panelController.hideAll()
         contextualHintController.hide()
         hideBreakOverlay()
     }
@@ -78,8 +101,10 @@ final class AppWindowCoordinator: WindowCoordinator {
             onboardingFlowController.isVisible
         case .settings:
             false
-        case .wellnessReminder:
-            wellnessReminderController.isVisible
+        case let .wellnessReminder(kind):
+            panelController.isVisible(id: .wellness(kind))
+        case let .breakHint(breakDate):
+            panelController.isVisible(id: .breakHint(breakDate))
         case .contextualHint:
             contextualHintController.isVisible
         case .breakOverlay:
@@ -89,7 +114,7 @@ final class AppWindowCoordinator: WindowCoordinator {
 
     func showBreakOverlay(session: BreakSession) {
         guard !onboardingFlowController.isVisible else { return }
-        wellnessReminderController.hide()
+        panelController.hideAll()
         contextualHintController.hide()
         breakOverlayController.show(session: session)
         currentBreakOverlaySessionID = session.id

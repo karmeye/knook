@@ -15,6 +15,7 @@ final class AppModel: ObservableObject {
     @Published var onboardingState: OnboardingState
     @Published var settingsError: String?
     @Published var pendingWellnessEvent: WellnessReminderEvent?
+    @Published var pendingBreakHintDate: Date?
     @Published var breakStats: BreakStatsData = .empty
 
     private let scheduler: BreakScheduler
@@ -41,6 +42,7 @@ final class AppModel: ObservableObject {
     private var lastTickDate: Date?
     private var lastIdleSeconds: TimeInterval = 0
     private var wellnessTimerPausedForBreakOverlay = false
+    private var announcedBreakHintDate: Date?
     private(set) var latestState: AppState
     private var isStatusItemVisible = true
     private var isPopoverVisible = false
@@ -48,12 +50,12 @@ final class AppModel: ObservableObject {
     private lazy var settingsWindowController = SettingsWindowController()
     private lazy var onboardingFlowWindowController = OnboardingFlowWindowController()
     private lazy var breakOverlayController = BreakOverlayWindowController(model: self)
-    private lazy var wellnessPanelController = WellnessPanelController()
+    private lazy var panelController = PanelController<StackPanelID>()
     private lazy var defaultWindowCoordinator = AppWindowCoordinator(
         model: self,
         onboardingFlowController: onboardingFlowWindowController,
         breakOverlayController: breakOverlayController,
-        wellnessReminderController: wellnessPanelController
+        panelController: panelController
     )
     private var windowCoordinator: any WindowCoordinator {
         injectedWindowCoordinator ?? defaultWindowCoordinator
@@ -191,6 +193,7 @@ final class AppModel: ObservableObject {
             latestState = state
             appState = state
             pendingWellnessEvent = nil
+            pendingBreakHintDate = nil
             windowCoordinator.hideAllTransientWindows()
             return
         }
@@ -215,6 +218,7 @@ final class AppModel: ObservableObject {
         let snapshot = scheduler.advance(to: now, idleSeconds: idleSeconds)
         apply(snapshot: snapshot, now: now, idleSeconds: idleSeconds)
         processWellnessReminders(now: now, idleSeconds: idleSeconds, state: snapshot.state)
+        processBreakHint(now: now, state: snapshot.state)
     }
 
     func finishOnboardingFlow(preset: OnboardingPreset) {
@@ -378,6 +382,7 @@ final class AppModel: ObservableObject {
         if snapshot.breakJustStarted, let breakSession = snapshot.state.activeBreak {
             playSound(for: settings.breakSettings.selectedSound)
             pendingWellnessEvent = nil
+            pendingBreakHintDate = nil
             scheduleNotification(title: breakSession.kind.title, body: breakSession.message)
         }
 
@@ -454,6 +459,14 @@ final class AppModel: ObservableObject {
         }
         if let activeBreak = latestState.activeBreak {
             interval = min(interval, max(activeBreak.scheduledEnd.timeIntervalSince(now), 1))
+        }
+        if let lead = settings.breakSettings.hintLeadTime.seconds,
+           latestState.activeBreak == nil,
+           !latestState.isPaused,
+           let nextBreakDate = latestState.nextBreakDate,
+           announcedBreakHintDate != nextBreakDate {
+            let hintDate = nextBreakDate.addingTimeInterval(-lead)
+            interval = min(interval, max(hintDate.timeIntervalSince(now), 1))
         }
         // Wake for wellness reminders too, but only when advance() could
         // actually fire one. Otherwise an overdue due date would spin the
@@ -623,6 +636,22 @@ final class AppModel: ObservableObject {
             scheduleNotification(title: event.title, body: event.body)
         }
         wellnessReminderEngine.markDelivered(event.kind, at: now)
+    }
+
+    private func processBreakHint(now: Date, state: AppState) {
+        guard let lead = settings.breakSettings.hintLeadTime.seconds,
+              state.activeBreak == nil,
+              !state.isPaused,
+              let nextBreakDate = state.nextBreakDate,
+              announcedBreakHintDate != nextBreakDate,
+              now >= nextBreakDate.addingTimeInterval(-lead),
+              now < nextBreakDate
+        else { return }
+
+        announcedBreakHintDate = nextBreakDate
+        pendingBreakHintDate = nextBreakDate
+        playSound(for: settings.breakSettings.selectedSound)
+        windowCoordinator.show(.breakHint(nextBreakDate))
     }
 
     private func syncWellnessTimerWithBreakOverlay(now: Date) {

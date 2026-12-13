@@ -97,6 +97,36 @@ public enum BreakBackgroundStyle: String, Codable, CaseIterable, Sendable, Ident
     public var id: String { rawValue }
 }
 
+public enum BreakHintLeadTime: String, Codable, CaseIterable, Hashable, Sendable, Identifiable {
+    case never
+    case fiveSeconds
+    case tenSeconds
+    case thirtySeconds
+    case oneMinute
+
+    public var id: String { rawValue }
+
+    public var seconds: TimeInterval? {
+        switch self {
+        case .never: nil
+        case .fiveSeconds: 5
+        case .tenSeconds: 10
+        case .thirtySeconds: 30
+        case .oneMinute: 60
+        }
+    }
+
+    public var shortTitle: String {
+        switch self {
+        case .never: "Never"
+        case .fiveSeconds: "5s"
+        case .tenSeconds: "10s"
+        case .thirtySeconds: "30s"
+        case .oneMinute: "1 min"
+        }
+    }
+}
+
 public struct OfficeHoursRule: Codable, Hashable, Sendable, Identifiable {
     public var weekday: Int
     public var startMinutes: Int
@@ -128,6 +158,7 @@ public struct BreakSettings: Codable, Hashable, Sendable {
     public var selectedEndSound: BreakSound
     public var backgroundStyle: BreakBackgroundStyle
     public var manualBreakDismissal: Bool
+    public var hintLeadTime: BreakHintLeadTime
 
     public init(
         workInterval: TimeInterval,
@@ -141,7 +172,8 @@ public struct BreakSettings: Codable, Hashable, Sendable {
         selectedSound: BreakSound,
         selectedEndSound: BreakSound = .none,
         backgroundStyle: BreakBackgroundStyle,
-        manualBreakDismissal: Bool = false
+        manualBreakDismissal: Bool = false,
+        hintLeadTime: BreakHintLeadTime = .never
     ) {
         self.workInterval = workInterval
         self.microBreakDuration = microBreakDuration
@@ -155,6 +187,7 @@ public struct BreakSettings: Codable, Hashable, Sendable {
         self.selectedEndSound = selectedEndSound
         self.backgroundStyle = backgroundStyle
         self.manualBreakDismissal = manualBreakDismissal
+        self.hintLeadTime = hintLeadTime
     }
 
     public static let `default` = BreakSettings(

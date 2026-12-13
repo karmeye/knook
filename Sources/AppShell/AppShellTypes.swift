@@ -11,10 +11,16 @@ public enum MenuBarMode: String, Sendable {
     case active
 }
 
+public enum StackPanelID: Hashable, Sendable {
+    case wellness(WellnessReminderKind)
+    case breakHint(Date)
+}
+
 public enum WindowRoute: Hashable, Sendable {
     case onboardingFlow
     case settings
     case wellnessReminder(WellnessReminderKind)
+    case breakHint(Date)
     case contextualHint(HintKind)
     case breakOverlay(BreakSession)
 }

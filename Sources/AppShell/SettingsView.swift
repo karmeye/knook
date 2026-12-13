@@ -267,6 +267,23 @@ private struct BreaksSettingsPane: View {
             }
 
             Section {
+                Picker("Hint before break", selection: Binding(
+                    get: { model.settings.breakSettings.hintLeadTime },
+                    set: { newValue in
+                        model.settings.breakSettings.hintLeadTime = newValue
+                        model.saveSettings()
+                    }
+                )) {
+                    ForEach(BreakHintLeadTime.allCases) { leadTime in
+                        Text(leadTime.shortTitle).tag(leadTime)
+                    }
+                }
+                .pickerStyle(.segmented)
+            } footer: {
+                settingsFooter("Show a panel for 10 seconds with a countdown shortly before a break starts.")
+            }
+
+            Section {
                 Picker("Skip policy", selection: Binding(
                     get: { model.settings.breakSettings.skipPolicy },
                     set: { newValue in
