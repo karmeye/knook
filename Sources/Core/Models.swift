@@ -37,13 +37,55 @@ public enum SkipPolicy: String, Codable, CaseIterable, Sendable, Identifiable {
     }
 }
 
-public enum BreakSound: String, Codable, CaseIterable, Sendable, Identifiable {
-    case none
-    case breeze
-    case glass
-    case hero
+public struct BreakSound: Codable, Hashable, Sendable, Identifiable {
+    public let name: String
 
-    public var id: String { rawValue }
+    public var id: String { name }
+
+    public init(name: String) {
+        self.name = name
+    }
+
+    public static let none = BreakSound(name: "none")
+    public static let submarine = BreakSound(name: "Submarine")
+    public static let glass = BreakSound(name: "Glass")
+    public static let hero = BreakSound(name: "Hero")
+
+    public var title: String {
+        name == Self.none.name ? "None" : name
+    }
+
+    public static let available: [BreakSound] = makeAvailable()
+
+    private static let prioritized: [BreakSound] = [.submarine, .glass, .hero]
+
+    public static func resolved(_ sound: BreakSound) -> BreakSound {
+        available.contains(sound) ? sound : .none
+    }
+
+    private static func makeAvailable() -> [BreakSound] {
+        let scanned = systemSoundNames()
+        let installed = scanned.isEmpty ? prioritized.map(\.name) : scanned
+        let prioritizedInstalled = prioritized.filter { installed.contains($0.name) }
+        let rest = installed
+            .filter { name in !prioritized.contains { $0.name == name } }
+            .sorted()
+        return [.none] + (prioritizedInstalled.map(\.name) + rest).map(BreakSound.init(name:))
+    }
+
+    private static func systemSoundNames() -> [String] {
+        guard let systemLibrary = FileManager.default.urls(for: .libraryDirectory, in: .systemDomainMask).first else {
+            return []
+        }
+        let soundsDirectory = systemLibrary.appendingPathComponent("Sounds")
+        guard let files = try? FileManager.default.contentsOfDirectory(at: soundsDirectory, includingPropertiesForKeys: nil) else {
+            return []
+        }
+        return files.compactMap { url in
+            guard ["aiff", "aif", "wav"].contains(url.pathExtension.lowercased()) else { return nil }
+            return url.deletingPathExtension().lastPathComponent
+        }
+    }
 }
 
 public enum BreakBackgroundStyle: String, Codable, CaseIterable, Sendable, Identifiable {
@@ -128,7 +170,7 @@ public struct BreakSettings: Codable, Hashable, Sendable {
             "Drop your shoulders and unclench your jaw.",
             "Blink slowly a few times and take a breath.",
         ],
-        selectedSound: .breeze,
+        selectedSound: .submarine,
         backgroundStyle: .dawn
     )
 

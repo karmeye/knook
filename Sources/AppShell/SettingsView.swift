@@ -346,12 +346,8 @@ private struct AppearanceSettingsPane: View {
     @ObservedObject var model: AppModel
 
     private static func previewSound(_ sound: BreakSound) {
-        switch sound {
-        case .none: break
-        case .breeze: NSSound(named: "Submarine")?.play()
-        case .glass: NSSound(named: "Glass")?.play()
-        case .hero: NSSound(named: "Hero")?.play()
-        }
+        guard sound != .none else { return }
+        NSSound(named: sound.name)?.play()
     }
 
     var body: some View {
@@ -365,8 +361,8 @@ private struct AppearanceSettingsPane: View {
                         Self.previewSound(newValue)
                     }
                 )) {
-                    ForEach(BreakSound.allCases) { sound in
-                        Text(sound.rawValue.capitalized).tag(sound)
+                    ForEach(BreakSound.available) { sound in
+                        Text(sound.title).tag(sound)
                     }
                 }
 
@@ -378,8 +374,8 @@ private struct AppearanceSettingsPane: View {
                         Self.previewSound(newValue)
                     }
                 )) {
-                    ForEach(BreakSound.allCases) { sound in
-                        Text(sound.rawValue.capitalized).tag(sound)
+                    ForEach(BreakSound.available) { sound in
+                        Text(sound.title).tag(sound)
                     }
                 }
             } footer: {

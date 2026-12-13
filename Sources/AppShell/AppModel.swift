@@ -73,6 +73,16 @@ final class AppModel: ObservableObject {
         self.settingsStore = settingsStore
         self.activityMonitor = activityMonitor
         var loadedSettings = (try? settingsStore.load()) ?? .default
+        let storedSound = loadedSettings.breakSettings.selectedSound
+        let storedEndSound = loadedSettings.breakSettings.selectedEndSound
+        loadedSettings.breakSettings.selectedSound = BreakSound.resolved(storedSound)
+        loadedSettings.breakSettings.selectedEndSound = BreakSound.resolved(storedEndSound)
+        if loadedSettings.breakSettings.selectedSound != storedSound
+            || loadedSettings.breakSettings.selectedEndSound != storedEndSound {
+            // Persist the resolved sounds before launch overrides are applied,
+            // so a sound that is no longer installed is not left in the file.
+            try? settingsStore.save(loadedSettings)
+        }
         if let work = launchConfiguration.workIntervalOverride {
             loadedSettings.breakSettings.workInterval = work
         }
@@ -553,16 +563,8 @@ final class AppModel: ObservableObject {
     }
 
     private func playSound(for sound: BreakSound) {
-        switch sound {
-        case .none:
-            return
-        case .breeze:
-            NSSound(named: "Submarine")?.play()
-        case .glass:
-            NSSound(named: "Glass")?.play()
-        case .hero:
-            NSSound(named: "Hero")?.play()
-        }
+        guard sound != .none else { return }
+        NSSound(named: sound.name)?.play()
     }
 
     private func processWellnessReminders(now: Date, idleSeconds: TimeInterval, state: AppState) {
