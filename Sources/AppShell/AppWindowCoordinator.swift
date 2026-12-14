@@ -43,7 +43,7 @@ final class AppWindowCoordinator: WindowCoordinator {
                 duration: event.panelDuration.seconds,
                 countdownDate: nil
             )
-        case let .breakHint(breakDate):
+        case let .breakHint(breakDate, kind):
             guard !onboardingFlowController.isVisible,
                   model?.latestState.activeBreak == nil,
                   model?.pendingBreakHintDate == breakDate
@@ -51,7 +51,7 @@ final class AppWindowCoordinator: WindowCoordinator {
             contextualHintController.hide()
             panelController.show(
                 id: .breakHint(breakDate),
-                title: "Break starting soon",
+                title: kind == .long ? "Long break starting soon" : "Short break starting soon",
                 body: "Finish what you are doing. This app will become unavailable during your break.",
                 duration: 10,
                 countdownDate: breakDate
@@ -80,7 +80,7 @@ final class AppWindowCoordinator: WindowCoordinator {
             break
         case let .wellnessReminder(kind):
             panelController.hide(id: .wellness(kind))
-        case let .breakHint(breakDate):
+        case let .breakHint(breakDate, _):
             panelController.hide(id: .breakHint(breakDate))
         case .contextualHint:
             contextualHintController.hide()
@@ -103,7 +103,7 @@ final class AppWindowCoordinator: WindowCoordinator {
             false
         case let .wellnessReminder(kind):
             panelController.isVisible(id: .wellness(kind))
-        case let .breakHint(breakDate):
+        case let .breakHint(breakDate, _):
             panelController.isVisible(id: .breakHint(breakDate))
         case .contextualHint:
             contextualHintController.isVisible

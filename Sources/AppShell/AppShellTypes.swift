@@ -20,7 +20,7 @@ public enum WindowRoute: Hashable, Sendable {
     case onboardingFlow
     case settings
     case wellnessReminder(WellnessReminderKind)
-    case breakHint(Date)
+    case breakHint(Date, BreakKind)
     case contextualHint(HintKind)
     case breakOverlay(BreakSession)
 }

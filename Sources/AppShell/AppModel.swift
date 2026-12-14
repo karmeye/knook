@@ -651,7 +651,7 @@ final class AppModel: ObservableObject {
         announcedBreakHintDate = nextBreakDate
         pendingBreakHintDate = nextBreakDate
         playSound(for: settings.breakSettings.selectedSound)
-        windowCoordinator.show(.breakHint(nextBreakDate))
+        windowCoordinator.show(.breakHint(nextBreakDate, scheduler.upcomingBreakKind))
     }
 
     private func syncWellnessTimerWithBreakOverlay(now: Date) {

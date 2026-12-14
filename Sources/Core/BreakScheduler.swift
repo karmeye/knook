@@ -72,6 +72,10 @@ public final class BreakScheduler: @unchecked Sendable {
         workIntervalPendingAfterDismissal
     }
 
+    public var upcomingBreakKind: BreakKind {
+        nextBreakKind
+    }
+
     public func updateSettings(_ settings: AppSettings, now: Date) -> Snapshot {
         self.settings = settings
 
